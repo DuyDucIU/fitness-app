@@ -503,6 +503,11 @@ Cắt scope ngày 15/10/2026: bốn nhóm dưới đây dời khỏi MVP. Đặc
   1. User xem danh sách buổi tập theo thời gian (mới nhất trước), lọc theo bài tập hoặc khoảng ngày.
   2. Mở một buổi → xem chi tiết set đã log.
   3. Xem riêng danh sách `PERSONAL_RECORDS` theo bài, theo loại PR.
+- **Chi tiết** (prototypes/history). **Chốt (9/12/2026).**
+  - **Lọc (bước 1):** theo một bài (sheet "Workouts with…" liệt kê bài đã tập, tìm khớp không dấu) và theo khoảng 4 tuần, 3 tháng hoặc tất cả (tính từ 0 giờ ngày hôm nay, theo giờ trên máy); hai bộ lọc kết hợp được. Không buổi nào khớp thì báo và có nút "Show all time" bỏ khoảng ngày. Đọc từ máy nên chạy được khi offline.
+  - **PR (bước 3):** tab PRs ở History liệt kê kỷ lục mới nhất của từng bài; bấm vào mở màn của bài (biểu đồ e1RM, kỷ lục mới nhất mỗi loại PR, các buổi của bài, nút tới Cài đặt bài tập). Bài ghi theo nhiều cách (D15) thì mỗi cách một biểu đồ và một bộ kỷ lục. Số liệu là **PR chuẩn trên server** (UC17 bước 4) nên cần mạng: offline thì báo cần mạng, có mạng lại tự tải, server lỗi thì báo kèm nút thử lại; không có bản trên máy. Danh sách buổi của bài đọc từ máy nên vẫn hiện khi offline. PR tạm chưa đồng bộ không hiện ở đây (khác prototype, vốn hiện hàng "today, not synced yet"). PR mà server không công nhận thì biến khỏi danh sách, không báo thêm.
+  - **PR tạm trên máy:** danh sách buổi (pill "N PR") và chi tiết buổi (band "N PR", set lập PR đảo nền kèm loại PR) hiện PR tạm tính trên máy bằng cùng hàm engine, nên có cả khi offline; cách đếm như trang tóm tắt (UC10): một bài lập cùng loại PR nhiều lần trong buổi thì chỉ tính PR lớn nhất. Có thể lệch PR chuẩn trong lúc chưa đồng bộ.
+  - Bấm thông báo PR trong buổi (UC17 bước 3), hàng "All … records" ở Progress, tên bài ở chi tiết buổi và hàng "lần trước" ở chi tiết bài trong thư viện đều mở màn của bài, chọn sẵn cách ghi tạ tương ứng.
 - **Hậu điều kiện:** Là điểm vào để sửa/xoá buổi cũ (UC11).
 
 ### 4.7 Onboarding
