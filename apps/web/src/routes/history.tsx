@@ -59,7 +59,6 @@ import {
   groupByWeek,
   type HistoryFilter,
   type HistoryWorkout,
-  NO_FILTER,
   useFinishedWorkout,
   useHistory,
 } from '@/workout/history';
@@ -179,7 +178,7 @@ export function HistoryPage() {
   const [exerciseId, setExerciseId] = React.useState<string | null>(null);
   const [range, setRange] = React.useState<Range>('all');
   const filter = React.useMemo<HistoryFilter>(
-    () => ({ ...NO_FILTER, exerciseId, from: rangeStart(range) }),
+    () => ({ exerciseId, from: rangeStart(range) }),
     [exerciseId, range],
   );
   const history = useHistory(filter);

@@ -120,6 +120,7 @@ export function HistoryExercisePage() {
     ? exerciseNames(exercise, locale).name
     : m.log_unknown_exercise();
   const kind = metricKind(metric);
+  const latestRecords = latestPerType(recordList, load);
   const sub = [
     exercise?.equipment && equipmentLabel(exercise.equipment),
     metric === 'weight_reps' || metric === 'reps' ? loadLabel(load) : null,
@@ -202,7 +203,7 @@ export function HistoryExercisePage() {
         <>
           <SectionHeading>{m.exhist_records()}</SectionHeading>
           <Block>
-            {latestPerType(recordList, load).length === 0 ? (
+            {latestRecords.length === 0 ? (
               <Row>
                 <RowTitle sub={m.exhist_no_records_body()}>
                   {m.exhist_no_records_title()}
@@ -210,7 +211,7 @@ export function HistoryExercisePage() {
               </Row>
             ) : (
               <ul aria-label={m.exhist_records()}>
-                {latestPerType(recordList, load).map((record) => (
+                {latestRecords.map((record) => (
                   <li
                     key={record.id}
                     className="border-t border-rule-soft first:border-t-0"

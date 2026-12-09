@@ -90,8 +90,8 @@ export function recordsBySession(
   const result = new Map<string, RecordHit[]>();
   for (const [exerciseId, { metric, rows }] of byExercise) {
     for (const found of buildRecords({ metric, rows })) {
-      const { setId, sessionId, loadInput, achievedAt: _at, ...record } = found;
-      void _at;
+      const { type, value, reps, setId, sessionId, loadInput } = found;
+      const record: NewRecord = { type, value, reps };
       const hits = result.get(sessionId) ?? [];
       hits.push({
         key: recordKey(exerciseId, loadInput, record),
