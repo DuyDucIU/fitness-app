@@ -212,6 +212,9 @@ describe('menu bài trên màn ghi set', () => {
       await screen.findByRole('button', { name: 'Finish workout' }),
     );
     await user.click(
+      await screen.findByRole('button', { name: 'Back to home' }),
+    );
+    await user.click(
       await screen.findByRole('button', { name: 'Start freestyle' }),
     );
     await screen.findByRole('heading', { name: 'Freestyle' });

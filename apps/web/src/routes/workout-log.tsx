@@ -104,19 +104,26 @@ import { unlockRestAlarm } from '@/workout/rest-alarm';
 import { backOffText, hintText, tipText } from '@/workout/suggestion-text';
 import { backOffParams } from '@/workout/suggestions';
 import { type RestTimerState, useRestTimer } from '@/workout/rest-timer';
+import { summaryPath } from '@/workout/summary';
 
 /**
  * Màn ghi buổi tập (prototypes/workout-log): buổi theo ngày tập có sẵn các bài với số set,
  * rep range và thời gian nghỉ theo target (UC06); tập tự do thì thêm bài từ catalog. Ghi /
- * sửa / xoá set, đổi thứ tự và superset (UC09), kết thúc buổi. Đọc buổi đang mở từ
+ * sửa / xoá set, đổi thứ tự và superset (UC09), kết thúc buổi (sang trang tóm tắt, #65).
+ * Đọc buổi đang mở từ
  * IndexedDB nên reload hay mở lại app
  * vẫn tiếp tục được; không có buổi nào đang mở thì về Today.
  */
 export function WorkoutLogPage() {
   const workout = useOpenSession();
+  // Kết thúc buổi làm `workout` về `null` trước khi `finish()` kịp chuyển sang trang tóm tắt;
+  // không có cờ này thì cú về Today thắng cú chuyển sang tóm tắt.
+  const [finishing, setFinishing] = React.useState(false);
   if (workout === undefined) return null;
-  if (workout === null) return <Navigate to="/" replace />;
-  return <WorkoutLog workout={workout} />;
+  if (workout === null) return finishing ? null : <Navigate to="/" replace />;
+  return (
+    <WorkoutLog workout={workout} onFinishing={() => setFinishing(true)} />
+  );
 }
 
 /**
@@ -156,7 +163,13 @@ function withBackOff(draft: Draft, backOff: ActiveBackOff | null): Draft {
   return backOff ? { ...draft, weight: backOff.weight } : draft;
 }
 
-function WorkoutLog({ workout }: { workout: OpenSession }) {
+function WorkoutLog({
+  workout,
+  onFinishing,
+}: {
+  workout: OpenSession;
+  onFinishing: () => void;
+}) {
   const navigate = useNavigate();
   const toast = useToast();
   const now = useNow();
@@ -406,10 +419,10 @@ function WorkoutLog({ workout }: { workout: OpenSession }) {
   }
 
   async function finish() {
+    onFinishing();
     await finishSession(session.id);
     rest.skip();
-    toast.show(m.log_finished());
-    await navigate('/', { replace: true });
+    await navigate(summaryPath(session.id), { replace: true });
   }
 
   // Vùng đáy luôn chỉ một nút chính, như prototype.

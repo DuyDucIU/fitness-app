@@ -55,6 +55,16 @@ export function setText(
   return `${weight === null ? '–' : formatNumber(weight)} × ${r}`;
 }
 
+/** Như `setText` nhưng dấu × sát hai số ("80×8"), cho danh sách nhiều set trên một dòng. */
+export function compactSetText(
+  kind: LogKind,
+  weight: number | null,
+  reps: number | null,
+): string {
+  if (kind === 'reps') return setText(kind, weight, reps);
+  return `${weight === null ? '–' : formatNumber(weight)}×${reps ?? '–'}`;
+}
+
 /**
  * Các set của lần trước, mỗi set một mục, như prototype: chỉ ghi mức tạ khi khác set
  * trước, nên cùng mức tạ là ["80×8", "8", "7"], đổi mức là ["100×3", "95×4", "80×10",

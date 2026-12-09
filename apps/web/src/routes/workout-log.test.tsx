@@ -1,9 +1,3 @@
-import type {
-  LoadInput,
-  SessionExercise,
-  SetLog,
-  WorkoutSession,
-} from '@fitness/contract';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
@@ -21,6 +15,7 @@ import { BENCH, CATALOG, PUSH_UP } from '@/catalog/testing';
 import { db } from '@/db/db';
 import { openApp } from '@/test/open-app';
 import { openExercisePicker } from '@/test/open-picker';
+import { seedPastWorkout } from '@/test/past-workout';
 
 const signedInAn = {
   stored: { kind: 'session', user: AN },
@@ -79,65 +74,6 @@ function loggedSets() {
     .queryAllByRole('listitem')
     .filter((item) => within(item).queryByRole('img', { name: 'Logged' }))
     .map((item) => item.textContent?.replace(/\s+/g, ' ').trim());
-}
-
-/** Một set trong buổi cũ: [tạ, reps], tuỳ chọn loại set và đã xoá. */
-interface PastSetSeed {
-  weight: number | null;
-  reps: number;
-  setType?: SetLog['setType'];
-  deleted?: boolean;
-}
-
-/**
- * Ghi thẳng vào máy một buổi cũ có một bài (lịch sử giả). Mặc định đã kết thúc 45 phút
- * sau khi bắt đầu, chưa xoá, ghi tổng tạ.
- */
-async function seedPastWorkout(
-  startedAt: string,
-  exerciseId: string,
-  sets: PastSetSeed[],
-  {
-    loadInput = 'total',
-    deleted = false,
-  }: { loadInput?: LoadInput; deleted?: boolean } = {},
-) {
-  const session: WorkoutSession = {
-    id: crypto.randomUUID(),
-    routineDayId: null,
-    startedAt,
-    endedAt: new Date(Date.parse(startedAt) + 45 * 60_000).toISOString(),
-    notes: null,
-    deletedAt: deleted ? startedAt : null,
-  };
-  const row: SessionExercise = {
-    id: crypto.randomUUID(),
-    sessionId: session.id,
-    exerciseId,
-    routineExerciseId: null,
-    loadInput,
-    position: 0,
-    supersetGroup: null,
-    deletedAt: null,
-  };
-  await db.workoutSessions.put(session);
-  await db.sessionExercises.put(row);
-  await db.setLogs.bulkPut(
-    sets.map((s, setIndex) => ({
-      id: crypto.randomUUID(),
-      sessionExerciseId: row.id,
-      setIndex,
-      setType: s.setType ?? 'working',
-      weightValue: s.weight,
-      inputUnit: s.weight === null ? null : 'kg',
-      reps: s.reps,
-      durationS: null,
-      distanceM: null,
-      rpe: null,
-      completedAt: startedAt,
-      deletedAt: s.deleted ? startedAt : null,
-    })),
-  );
 }
 
 /** Ô "lần trước" dưới tấm số áo. */
@@ -390,7 +326,7 @@ describe('tập tự do ghi trên máy', () => {
     });
   });
 
-  it('kết thúc buổi: ghi endedAt, về Today, không còn thanh tiếp tục', async () => {
+  it('kết thúc buổi: ghi endedAt, hiện trang tóm tắt, về Today, không còn thanh tiếp tục', async () => {
     const user = userEvent.setup();
     await openApp('/', signedInAn);
     await startFreestyle(user);
@@ -409,6 +345,10 @@ describe('tập tự do ghi trên máy', () => {
       within(dialog).getByRole('button', { name: 'Finish workout' }),
     );
 
+    // Trang tóm tắt thay cho toast; "Back to home" mới về Today.
+    await user.click(
+      await screen.findByRole('button', { name: 'Back to home' }),
+    );
     expect(
       await screen.findByRole('button', { name: 'Start freestyle' }),
     ).toBeInTheDocument();
@@ -813,7 +753,7 @@ describe('giữ màn hình sáng', () => {
     await user.click(
       within(dialog).getByRole('button', { name: 'Finish workout' }),
     );
-    await screen.findByRole('button', { name: 'Start freestyle' });
+    await screen.findByRole('button', { name: 'Back to home' });
     expect(locks[1].release).toHaveBeenCalledTimes(1);
   });
 });

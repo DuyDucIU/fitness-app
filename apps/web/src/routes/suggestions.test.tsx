@@ -315,6 +315,9 @@ describe('màn ghi set: gợi ý trước buổi', () => {
       await screen.findByRole('button', { name: 'Finish workout' }),
     );
 
+    await user.click(
+      await screen.findByRole('button', { name: 'Back to home' }),
+    );
     await screen.findByRole('button', { name: 'Start Push' });
     expect(await suggestionsInOutbox()).toEqual([
       expect.objectContaining({ status: 'expired', respondedAt: null }),
@@ -639,6 +642,9 @@ describe('màn ghi set: back-off trong buổi (R3)', () => {
       await screen.findByRole('button', { name: 'Finish workout' }),
     );
 
+    await user.click(
+      await screen.findByRole('button', { name: 'Back to home' }),
+    );
     await screen.findByRole('button', { name: 'Start Push' });
     expect(await backOffs()).toEqual([
       expect.objectContaining({ status: 'expired', respondedAt: null }),
