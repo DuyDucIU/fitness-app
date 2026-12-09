@@ -15,6 +15,7 @@ import {
   PlansPage,
   RoutinePage,
 } from '@/routes/plans';
+import { ProgramPage, ProgramsPage } from '@/routes/programs';
 import { ProgressPage } from '@/routes/progress';
 import { BodyPage } from '@/routes/progress-body';
 import { MePage } from '@/routes/root-screens';
@@ -64,6 +65,8 @@ export function createRoutes(auth: Auth): RouteObject[] {
               Component: ExerciseDetailPage,
             },
             { path: '/plans/new', Component: NewRoutinePage },
+            { path: '/plans/programs', Component: ProgramsPage },
+            { path: '/plans/programs/:programId', Component: ProgramPage },
             { path: '/plans/:routineId', Component: RoutinePage },
             { path: '/plans/:routineId/days/:dayId', Component: DayPage },
             { path: '/history', Component: HistoryPage },

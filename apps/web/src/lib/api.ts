@@ -13,12 +13,17 @@ import {
   HealthResponseSchema,
   type MeResponse,
   MeResponseSchema,
+  type ProgramDetail,
+  ProgramDetailSchema,
+  type ProgramsResponse,
+  ProgramsResponseSchema,
   type ProgressResponse,
   ProgressResponseSchema,
   type RecordsQuery,
   type RecordsResponse,
   RecordsResponseSchema,
   type CreateRoutineDayRequest,
+  type CreateRoutineFromProgramRequest,
   type CreateRoutineRequest,
   type Routine,
   RoutineSchema,
@@ -100,6 +105,12 @@ export const routinesApi = {
       auth: true,
     }),
   create: (body: CreateRoutineRequest) => write('POST', '/routines', body),
+  /** Chép program thành routine mới và đặt làm routine đang dùng (UC24). */
+  createFromProgram: (
+    programId: string,
+    body: CreateRoutineFromProgramRequest,
+  ) =>
+    write('POST', `/programs/${encodeURIComponent(programId)}/routines`, body),
   update: (id: string, body: UpdateRoutineRequest) =>
     write('PATCH', `/routines/${id}`, body),
   archive: (id: string): Promise<void> =>
@@ -123,6 +134,21 @@ export const routinesApi = {
   deleteExercise: (id: string) => write('DELETE', `/routine-exercises/${id}`),
 };
 export type RoutinesApi = typeof routinesApi;
+
+/** REST program (UC24), cần mạng cả khi xem lẫn khi chọn (ADR 0002); không cache trên máy. */
+export const programsApi = {
+  list: (): Promise<ProgramsResponse> =>
+    request('/programs', (d) => ProgramsResponseSchema.parse(d), {
+      auth: true,
+    }),
+  detail: (id: string): Promise<ProgramDetail> =>
+    request(
+      `/programs/${encodeURIComponent(id)}`,
+      (d) => ProgramDetailSchema.parse(d),
+      { auth: true },
+    ),
+};
+export type ProgramsApi = typeof programsApi;
 
 const bodyMetric = (d: unknown): BodyMetric => BodyMetricSchema.parse(d);
 

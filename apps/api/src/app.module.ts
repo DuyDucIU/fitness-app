@@ -8,6 +8,7 @@ import { AllExceptionsFilter } from './common/all-exceptions.filter';
 import { validateEnv } from './config/env';
 import { HealthController } from './health/health.controller';
 import { PrismaModule } from './prisma/prisma.module';
+import { ProgramsModule } from './programs/programs.module';
 import { ProgressModule } from './progress/progress.module';
 import { RecordsModule } from './records/records.module';
 import { CatalogModule } from './catalog/catalog.module';
@@ -23,6 +24,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     CatalogModule,
     RoutinesModule,
+    ProgramsModule,
     SyncModule,
     ProgressModule,
     RecordsModule,

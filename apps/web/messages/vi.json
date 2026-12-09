@@ -811,5 +811,54 @@
         "countPlural=other": "{count} buổi tập"
       }
     }
-  ]
+  ],
+  "programs_title": "Chương trình mẫu",
+  "programs_intro": "Chương trình mẫu là điểm xuất phát. Chép một chương trình thì nó thành lịch tập của bạn: sửa được mọi ngày, bài và con số.",
+  "programs_per_week": "{count}×/TUẦN",
+  "programs_workouts": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=other": "buổi"
+      }
+    }
+  ],
+  "programs_workouts_ab": "buổi, xen kẽ A/B",
+  "programs_exercises": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=other": "bài"
+      }
+    }
+  ],
+  "programs_level_beginner": "Người mới",
+  "programs_level_experienced": "Đã tập",
+  "programs_equipment_gym": "Phòng gym",
+  "programs_equipment_home": "Tại nhà",
+  "programs_level_equipment": "{level} · {equipment}",
+  "programs_detail_sub": "{level} · {perWeek} buổi/tuần · {equipment}",
+  "programs_see_days": "Xem các ngày tập",
+  "programs_starting_weights": "Tạ khởi điểm",
+  "programs_no_weights": "Chương trình này không có. Bạn ghi set đầu của mỗi bài theo cảm giác; từ đó app nhớ giúp.",
+  "programs_some_weights": "Bài có tạ khởi điểm hiện tạ đó cạnh số set. Các bài còn lại, bạn ghi set đầu theo cảm giác.",
+  "programs_weight_suffix": "{weight} kg",
+  "programs_draft_note": "Chương trình bản nháp, chờ founder duyệt.",
+  "programs_use": "Dùng chương trình này",
+  "programs_copied": "Đã chép. Từ giờ nó là của bạn: sửa gì cũng được, bản gốc vẫn giữ nguyên.",
+  "programs_error_title": "Không tải được chương trình mẫu",
+  "programs_error_body": "Chương trình mẫu lấy từ máy chủ. Kiểm tra kết nối rồi thử lại.",
+  "programs_write_own": "Tự soạn lịch tập"
 }

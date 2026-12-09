@@ -8,7 +8,7 @@
 FROM node:24-alpine AS base
 WORKDIR /repo
 
-# ---- build: cài đủ dependency rồi biên dịch contract + engine + api ----
+# ---- build: cài đủ dependency rồi biên dịch contract + engine + programs + api ----
 FROM base AS build
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
@@ -21,9 +21,11 @@ RUN npm ci --workspace @fitness/api --include-workspace-root
 COPY tsconfig.base.json ./
 COPY packages/contract packages/contract
 COPY packages/engine packages/engine
+COPY packages/programs packages/programs
 COPY apps/api apps/api
 RUN npm run build -w @fitness/contract \
  && npm run build -w @fitness/engine \
+ && npm run build -w @fitness/programs \
  && cd apps/api \
  && npx prisma generate \
  && npx nest build
@@ -51,6 +53,10 @@ COPY --from=build /repo/packages/contract/package.json packages/contract/package
 COPY --from=build /repo/packages/contract/dist packages/contract/dist
 COPY --from=build /repo/packages/engine/package.json packages/engine/package.json
 COPY --from=build /repo/packages/engine/dist packages/engine/dist
+COPY --from=build /repo/packages/programs/package.json packages/programs/package.json
+COPY --from=build /repo/packages/programs/dist packages/programs/dist
+# YAML program nằm cạnh dist, loadPrograms() đọc ../data lúc API khởi động.
+COPY --from=build /repo/packages/programs/data packages/programs/data
 COPY --from=build /repo/apps/api/package.json apps/api/package.json
 COPY --from=build /repo/apps/api/dist apps/api/dist
 WORKDIR /repo/apps/api

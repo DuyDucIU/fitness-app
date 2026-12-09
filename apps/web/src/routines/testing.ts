@@ -1,6 +1,7 @@
 /** Server routine giả trong bộ nhớ cho test: chỉ import từ file test. */
 import type {
   AddRoutineExerciseRequest,
+  ProgramDetail,
   Routine,
   RoutineDay,
 } from '@fitness/contract';
@@ -24,7 +25,11 @@ const renumber = <T extends { position: number }>(items: T[]) =>
  * dùng, ngày cuối không xoá được, mỗi thao tác ghi trả lại cả routine. Mọi hàm là `vi.fn`
  * để test kiểm request.
  */
-export function fakeRoutinesServer(initial: Routine[] = []) {
+export function fakeRoutinesServer(
+  initial: Routine[] = [],
+  /** Program mà `createFromProgram` chép được. */
+  programs: ProgramDetail[] = [],
+) {
   const routines: Routine[] = structuredClone(initial);
   const clone = <T>(value: T): T => structuredClone(value);
   const notFound = () => new ApiError('not_found', 404);
@@ -82,7 +87,9 @@ export function fakeRoutinesServer(initial: Routine[] = []) {
   };
 
   const api: RoutinesApi = {
-    list: vi.fn<RoutinesApi['list']>(async () => ({ routines: clone(routines) })),
+    list: vi.fn<RoutinesApi['list']>(async () => ({
+      routines: clone(routines),
+    })),
     create: vi.fn<RoutinesApi['create']>(async (body) => {
       if (body.isActive) routines.forEach((r) => (r.isActive = false));
       const routine: Routine = {
@@ -102,6 +109,44 @@ export function fakeRoutinesServer(initial: Routine[] = []) {
       routines.push(routine);
       return clone(routine);
     }),
+    createFromProgram: vi.fn<RoutinesApi['createFromProgram']>(
+      async (programId, body) => {
+        const program = programs.find((p) => p.id === programId);
+        if (!program) throw notFound();
+        routines.forEach((r) => (r.isActive = false));
+        const routine: Routine = {
+          id: testUuid(),
+          name: program.name[body.locale],
+          source: 'program',
+          programId,
+          isActive: true,
+          createdAt: new Date(Date.UTC(2026, 10, 22, 0, 0, seq)).toISOString(),
+          days: program.days.map((d, position) => ({
+            id: testUuid(),
+            name: d.name[body.locale],
+            position,
+            exercises: d.exercises.map((e, i) =>
+              toRow(
+                {
+                  exerciseId: e.exerciseId,
+                  targetSets: e.sets,
+                  repMin: e.repMin,
+                  repMax: e.repMax,
+                  targetDurationMinS: null,
+                  targetDurationMaxS: null,
+                  initialWeightKg: e.initialWeightKg,
+                  warmupEnabled: null,
+                  restSeconds: e.restSeconds ?? 90,
+                },
+                i,
+              ),
+            ),
+          })),
+        };
+        routines.push(routine);
+        return clone(routine);
+      },
+    ),
     update: vi.fn<RoutinesApi['update']>(async (id, body) => {
       const routine = routineOf(id);
       if (body.isActive) routines.forEach((r) => (r.isActive = false));
@@ -152,11 +197,13 @@ export function fakeRoutinesServer(initial: Routine[] = []) {
       insert(day.exercises, toRow(body, 0), body.position);
       return clone(routine);
     }),
-    reorderExercises: vi.fn<RoutinesApi['reorderExercises']>(async (dayId, ids) => {
-      const [routine, day] = dayOf(dayId);
-      reorder(day.exercises, ids);
-      return clone(routine);
-    }),
+    reorderExercises: vi.fn<RoutinesApi['reorderExercises']>(
+      async (dayId, ids) => {
+        const [routine, day] = dayOf(dayId);
+        reorder(day.exercises, ids);
+        return clone(routine);
+      },
+    ),
     updateExercise: vi.fn<RoutinesApi['updateExercise']>(async (id, body) => {
       const { routine, row } = exerciseOf(id);
       Object.assign(row, body);

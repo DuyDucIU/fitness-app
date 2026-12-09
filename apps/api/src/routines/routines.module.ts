@@ -7,5 +7,6 @@ import { RoutinesService } from './routines.service';
   imports: [UsersModule],
   controllers: [RoutinesController],
   providers: [RoutinesService],
+  exports: [RoutinesService],
 })
 export class RoutinesModule {}

@@ -15,8 +15,9 @@ import { createTestAuth } from '@/auth/testing';
 import { createCatalogSync } from '@/catalog/catalog-sync';
 import { ToastProvider } from '@/components/toast';
 import { db } from '@/db/db';
-import type { BodyMetricsApi, RoutinesApi } from '@/lib/api';
+import type { BodyMetricsApi, ProgramsApi, RoutinesApi } from '@/lib/api';
 import { ApiError } from '@/lib/errors';
+import { ProgramsApiContext } from '@/programs/use-programs';
 import { fakeBodyMetricsServer } from '@/progress/testing';
 import { BodyMetricsApiContext } from '@/progress/use-body-metrics';
 import { RecordsFetchContext } from '@/progress/use-records';
@@ -34,6 +35,12 @@ function offlineBodyMetrics(): BodyMetricsApi {
   return server.api;
 }
 
+/** REST program như đang mất mạng. */
+function offlinePrograms(): ProgramsApi {
+  const offline = () => Promise.reject(new ApiError('network', 0));
+  return { list: offline, detail: offline };
+}
+
 /**
  * Mở app ở `url` với router thật, Dexie thật (fake-indexeddb) và Supabase giả
  * (`createTestAuth`, cùng tuỳ chọn).
@@ -42,6 +49,8 @@ function offlineBodyMetrics(): BodyMetricsApi {
  * - `pullChanges`: GET /v1/sync/pull giả; mặc định như đang mất mạng.
  * - `routinesApi`: REST routine giả (thường là `fakeRoutinesServer().api`); hàm không truyền
  *   thì như đang mất mạng.
+ * - `programsApi`: REST program giả (thường là `fakeProgramsServer().api`); mặc định như đang
+ *   mất mạng.
  * - `fetchProgress`: GET /v1/progress giả; mặc định như đang mất mạng. `online`: trình duyệt có mạng không (mặc định có).
  * - `fetchRecords`: GET /v1/records giả; mặc định như đang mất mạng.
  * - `bodyMetricsApi`: REST chỉ số cơ thể giả (thường là `fakeBodyMetricsServer().api`);
@@ -59,6 +68,7 @@ export async function openApp(
     fetchProgress?: () => Promise<ProgressResponse>;
     fetchRecords?: (query?: RecordsQuery) => Promise<RecordsResponse>;
     bodyMetricsApi?: BodyMetricsApi;
+    programsApi?: ProgramsApi;
     online?: () => boolean;
   } = {},
 ) {
@@ -68,6 +78,7 @@ export async function openApp(
     pullChanges: pullChangesOption,
     routinesApi: routinesApiOption,
     bodyMetricsApi = offlineBodyMetrics(),
+    programsApi = offlinePrograms(),
     fetchProgress = () =>
       Promise.reject<ProgressResponse>(new ApiError('network', 0)),
     fetchRecords = () =>
@@ -141,9 +152,11 @@ export async function openApp(
         <ProgressFetchContext value={fetchProgress}>
           <RecordsFetchContext value={fetchRecords}>
             <BodyMetricsApiContext value={bodyMetricsApi}>
-              <ToastProvider>
-                <RouterProvider router={router} />
-              </ToastProvider>
+              <ProgramsApiContext value={programsApi}>
+                <ToastProvider>
+                  <RouterProvider router={router} />
+                </ToastProvider>
+              </ProgramsApiContext>
             </BodyMetricsApiContext>
           </RecordsFetchContext>
         </ProgressFetchContext>
