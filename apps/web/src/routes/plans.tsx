@@ -78,6 +78,14 @@ const routinePath = (id: string) => `/plans/${id}`;
 const dayPath = (routineId: string, dayId: string) =>
   `/plans/${routineId}/days/${dayId}`;
 
+/** Dòng phụ của routine trong danh sách: số ngày, kèm ghi chú nếu chép từ program. */
+function routineSub(routine: Routine): string {
+  const days = m.plans_routine_days({ count: routine.days.length });
+  return routine.source === 'program'
+    ? m.plans_routine_days_from_program({ days })
+    : days;
+}
+
 const libraryRow = (count: number | undefined) => (
   <>
     <SectionHeading>{m.plans_exercises_heading()}</SectionHeading>
@@ -217,11 +225,7 @@ export function PlansPage() {
             {others.map((r) => (
               <Row key={r.id} asChild>
                 <Link to={routinePath(r.id)}>
-                  <RowTitle
-                    sub={m.plans_routine_days({ count: r.days.length })}
-                  >
-                    {r.name}
-                  </RowTitle>
+                  <RowTitle sub={routineSub(r)}>{r.name}</RowTitle>
                   <RowEnd chevron />
                 </Link>
               </Row>

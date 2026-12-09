@@ -860,5 +860,6 @@
   "programs_copied": "Đã chép. Từ giờ nó là của bạn: sửa gì cũng được, bản gốc vẫn giữ nguyên.",
   "programs_error_title": "Không tải được chương trình mẫu",
   "programs_error_body": "Chương trình mẫu lấy từ máy chủ. Kiểm tra kết nối rồi thử lại.",
-  "programs_write_own": "Tự soạn lịch tập"
+  "programs_write_own": "Tự soạn lịch tập",
+  "plans_routine_days_from_program": "{days} · từ chương trình mẫu"
 }

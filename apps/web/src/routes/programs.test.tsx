@@ -144,6 +144,41 @@ describe('chọn program (UC24)', () => {
   });
 });
 
+describe('routine chép từ program', () => {
+  it('khi chọn program khác, routine từ program cũ nằm ở Other routines và ghi rõ chép từ program', async () => {
+    const user = userEvent.setup();
+    const { app } = open('/plans/programs/full-body-3day');
+    await app;
+    await user.click(
+      await screen.findByRole('button', { name: 'Use this program' }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Use this program' }),
+      ).not.toBeInTheDocument(),
+    );
+    await user.click(await screen.findByRole('link', { name: 'Back' }));
+    await user.click(
+      await screen.findByRole('link', { name: 'Browse programs' }),
+    );
+    await user.click(await screen.findByRole('link', { name: /See the days/ }));
+    await user.click(
+      await screen.findByRole('button', { name: 'Use this program' }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('button', { name: 'Use this program' }),
+      ).not.toBeInTheDocument(),
+    );
+    await user.click(await screen.findByRole('link', { name: 'Back' }));
+
+    const others = (
+      await screen.findByRole('heading', { name: 'Other routines' })
+    ).nextElementSibling as HTMLElement;
+    expect(within(others).getByText('2 days · from a program')).toBeVisible();
+  });
+});
+
 describe('program cần mạng (ADR 0002)', () => {
   it('offline: danh sách báo không tải được, có Try again; có mạng lại thì tải được', async () => {
     const user = userEvent.setup();

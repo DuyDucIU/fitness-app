@@ -906,5 +906,6 @@
   "programs_copied": "Copied. It’s yours now; edit anything, the original stays as it was.",
   "programs_error_title": "Programs didn’t load",
   "programs_error_body": "They come from the server the first time. Check your connection and try again.",
-  "programs_write_own": "Write my own instead"
+  "programs_write_own": "Write my own instead",
+  "plans_routine_days_from_program": "{days} · from a program"
 }
