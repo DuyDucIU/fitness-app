@@ -134,6 +134,20 @@ describe('trang tóm tắt sau khi kết thúc buổi', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('một bài lập PR nhiều lần cùng loại: chỉ hiện PR lớn nhất', async () => {
+    const id = await startFreestyleSession();
+    const bench = await addSessionExercise(id, BENCH);
+    await logSet(bench, { weight: 85, reps: 8 }, 1);
+    await logSet(bench, { weight: 90, reps: 8 }, 0);
+    await finishSession(id);
+
+    await openApp(summaryPath(id), signedInAn);
+
+    const prs = await screen.findByRole('list', { name: 'New PRs' });
+    expect(within(prs).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(prs).getByText('90 × 8')).toBeInTheDocument();
+  });
+
   it('chỉ so với các buổi trước nó: buổi tập sau đó không làm mất PR khi mở lại tóm tắt', async () => {
     const id = await startFreestyleSession();
     const bench = await addSessionExercise(id, BENCH);

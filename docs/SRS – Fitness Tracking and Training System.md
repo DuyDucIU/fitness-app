@@ -360,7 +360,7 @@ Cắt scope ngày 15/10/2026: bốn nhóm dưới đây dời khỏi MVP. Đặc
   1. User nhấn "Kết thúc buổi tập"; app ghi `ended_at`.
      - App hiện **trang tóm tắt** của buổi (prototypes/workout-log › `showSummary`): số working set, số phút, PR mới của buổi (UC17), trạng thái đồng bộ, các bài đã tập và set bỏ qua; nút về Today. Chạy được khi offline. **Bổ sung (26/11/2026).**
      - Trang có địa chỉ riêng theo id buổi và dựng lại từ dữ liệu đã lưu trên máy: reload hay khôi phục tab thì hiện lại tóm tắt; mở app mới thì vào Today. Id không có trên máy, buổi đã xoá hay chưa kết thúc thì về Today. **Chốt (9/12/2026).**
-     - PR là PR tạm trên máy (cách tính UC17), so với các buổi đã kết thúc **bắt đầu trước buổi này**; không đọc lại từ server nên danh sách không đổi sau khi đồng bộ (server gỡ PR nào thì không báo thêm, UC17 bước 4). **Chốt (9/12/2026).**
+     - PR là PR tạm trên máy (cách tính UC17), so với các buổi đã kết thúc **bắt đầu trước buổi này**; không đọc lại từ server nên danh sách không đổi sau khi đồng bộ (server gỡ PR nào thì không báo thêm, UC17 bước 4). Một bài lập cùng loại PR nhiều lần trong buổi thì chỉ hiện PR lớn nhất. **Chốt (9/12/2026).**
      - Set bỏ qua = `target_sets` của ngày tập trừ số working set đã ghi. Số set dự định của bài ad hoc chỉ là trạng thái giao diện (UC09) nên không có trong tóm tắt: bài ad hoc chưa ghi set nào hiện "Skipped", đã ghi thì không báo set bỏ qua. **Chốt (9/12/2026).**
      - Hộp đồng bộ theo outbox của chính buổi này (buổi, bài, set): còn sự kiện chưa đẩy thì offline là "Saved on this device", online là "Syncing N sets…"; hết thì "Synced".
   2. Outbox đẩy toàn bộ set/session chưa sync lên server (`POST /sync/push`, upsert theo id).

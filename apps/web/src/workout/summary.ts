@@ -24,7 +24,7 @@ export function summaryPath(sessionId: string): string {
 
 /** Một PR tạm của buổi (UC17), tính trên máy bằng cùng hàm với màn ghi buổi. */
 export interface SummaryRecord {
-  /** Duy nhất trong buổi: set và loại PR. */
+  /** Duy nhất trong buổi: bài, quy ước ghi tạ và loại PR. */
   key: string;
   exercise: WorkoutExercise;
   set: SetLog;
@@ -92,18 +92,23 @@ async function readSummary(sessionId: string): Promise<WorkoutSummary | null> {
       byId: await findSessionRecords(exercise.exercise, exercise.row),
     })),
   );
-  const records = found
-    .flatMap(({ exercise, byId }) =>
-      exercise.sets.flatMap((set) =>
-        (byId.get(set.id) ?? []).map((record) => ({
-          key: `${set.id} ${record.type} ${record.reps ?? ''}`,
-          exercise,
-          set,
-          record,
-        })),
-      ),
-    )
-    .sort((a, b) => a.set.completedAt.localeCompare(b.set.completedAt));
+  // Một bài lập cùng loại PR nhiều lần trong buổi thì chỉ giữ PR lớn nhất (các PR trước bị
+  // PR sau thay thế); `weight_at_reps` ở mỗi mức reps là một kỷ lục riêng.
+  const largest = new Map<string, SummaryRecord>();
+  for (const { exercise, byId } of found) {
+    for (const set of exercise.sets) {
+      for (const record of byId.get(set.id) ?? []) {
+        const key = `${exercise.row.exerciseId} ${exercise.row.loadInput} ${record.type} ${record.reps ?? ''}`;
+        const kept = largest.get(key);
+        if (!kept || record.value > kept.record.value) {
+          largest.set(key, { key, exercise, set, record });
+        }
+      }
+    }
+  }
+  const records = [...largest.values()].sort((a, b) =>
+    a.set.completedAt.localeCompare(b.set.completedAt),
+  );
   const sets = workout.exercises.flatMap((e) => e.sets);
   return {
     ...workout,
