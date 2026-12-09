@@ -24,7 +24,7 @@ import { db } from '@/db/db';
 import { formatNumber, formatShortDate, fromLocalDate } from '@/lib/format';
 import { getLocale } from '@/lib/i18n';
 import { m } from '@/paraglide/messages.js';
-import { BlockHeading, NoticeBib } from '@/progress/progress-parts';
+import { NoticeBib } from '@/progress/progress-parts';
 import { useProgress } from '@/progress/use-progress';
 import { useRecords } from '@/progress/use-records';
 import {
@@ -152,21 +152,6 @@ export function HistoryExercisePage() {
         />
       }
     >
-      {loadInputs.length > 1 && (
-        <section className="flex flex-col gap-2">
-          <Segmented
-            aria-label={m.exhist_load_label()}
-            value={load}
-            onValueChange={setPicked}
-            options={loadInputs.map((value) => ({
-              value,
-              label: loadLabel(value),
-            }))}
-          />
-          <Note>{m.exhist_load_note()}</Note>
-        </section>
-      )}
-
       {offline && (
         <NoticeBib
           title={m.exhist_offline_title()}
@@ -197,7 +182,26 @@ export function HistoryExercisePage() {
         !failed &&
         showChart &&
         progress.state.status === 'ready' && (
-          <E1rmChart name={name} series={chartSeries} />
+          <E1rmChart
+            name={name}
+            series={chartSeries}
+            picker={
+              loadInputs.length > 1 && (
+                <>
+                  <Segmented
+                    aria-label={m.exhist_load_label()}
+                    value={load}
+                    onValueChange={setPicked}
+                    options={loadInputs.map((value) => ({
+                      value,
+                      label: loadLabel(value),
+                    }))}
+                  />
+                  <Note className="pt-1">{m.exhist_load_note()}</Note>
+                </>
+              )
+            }
+          />
         )}
       {!offline && !failed && records.state.status === 'ready' && (
         <>
@@ -280,13 +284,19 @@ export function HistoryExercisePage() {
   );
 }
 
-/** e1RM theo thời gian của một bài ở một cách ghi tạ (UC19), toàn bộ lịch sử. */
+/**
+ * e1RM theo thời gian của một bài ở một cách ghi tạ (UC19), toàn bộ lịch sử (prototypes/history
+ * › .bigline): số e1RM lớn bên trái, tiêu đề và công thức bên phải; bài có nhiều cách ghi thì ô
+ * chọn cách ghi nằm ngay dưới, trong cùng khối.
+ */
 function E1rmChart({
   name,
   series,
+  picker,
 }: {
   name: string;
   series: E1rmSeries | undefined;
+  picker: React.ReactNode;
 }) {
   const points = (series?.points ?? []).map((p) => ({
     x: formatShortDate(fromLocalDate(p.date)),
@@ -296,15 +306,16 @@ function E1rmChart({
   const latest = points.at(-1)?.y;
   return (
     <section className="overflow-hidden rounded-md bg-tyvek">
-      <BlockHeading
-        title={m.exhist_e1rm_title({ unit: m.unit_kg() })}
-        sub={m.exhist_e1rm_sub()}
-        value={
-          latest === undefined
-            ? undefined
-            : formatNumber(latest, { maxFractionDigits: 0 })
-        }
-      />
+      <div className="flex items-end gap-3 px-4 pt-4 pb-1">
+        <b className="text-bib-lg leading-[0.9] numeral">
+          {formatNumber(latest ?? 0, { maxFractionDigits: 0 })}
+        </b>
+        <h2 className="pb-2.5 leading-[1.35]">
+          <b>{m.exhist_e1rm_title({ unit: m.unit_kg() })}</b>
+          <small className="block text-label">{m.exhist_e1rm_sub()}</small>
+        </h2>
+      </div>
+      {picker && <div className="flex flex-col gap-1 px-4 pb-1">{picker}</div>}
       <Chart
         kind="line"
         points={points}

@@ -4,7 +4,7 @@ import * as React from 'react';
 
 import { exerciseNames } from '@/catalog/display';
 import { useCatalog } from '@/catalog/use-catalog';
-import { Block, Row, RowEnd, RowTitle } from '@/components/block';
+import { Block, Row, RowTitle } from '@/components/block';
 import { EmptyState } from '@/components/empty-state';
 import { SearchInput } from '@/components/field';
 import {
@@ -82,11 +82,11 @@ export function ExerciseFilterSheet({
                     {exerciseNames(exercise, locale).name}
                   </span>
                 </RowTitle>
-                <RowEnd>
+                <span className="ml-auto flex-none text-label">
                   {m.history_filter_workouts({
                     count: counts.get(exercise.id) ?? 0,
                   })}
-                </RowEnd>
+                </span>
               </button>
             </Row>
           </li>
