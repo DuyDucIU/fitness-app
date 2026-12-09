@@ -14,11 +14,14 @@ import { db } from '@/db/db';
  */
 
 /**
- * Working set chưa xoá của bài trong mọi buổi đã kết thúc, chưa xoá, kèm quy ước ghi tạ;
- * buổi đang mở không tính. Một buổi có cùng bài hai lần thì gộp các lần cùng quy ước.
+ * Working set chưa xoá của bài trong các buổi đã kết thúc, chưa xoá, bắt đầu trước `before`
+ * (mốc `startedAt` của buổi đang xét), kèm quy ước ghi tạ; buổi đang mở không tính. Mốc này
+ * cũng loại chính buổi đang xét khi nó đã kết thúc (trang tóm tắt), và các buổi tập sau đó.
+ * Một buổi có cùng bài hai lần thì gộp các lần cùng quy ước.
  */
 export async function findRecordHistory(
   exerciseId: string,
+  before: string,
 ): Promise<RecordSession[]> {
   const rows = (
     await db.sessionExercises.where('exerciseId').equals(exerciseId).toArray()
@@ -29,7 +32,9 @@ export async function findRecordHistory(
   );
   const finished = rows.filter((_, i) => {
     const s = sessions[i];
-    return s && s.endedAt !== null && s.deletedAt === null;
+    return (
+      s && s.endedAt !== null && s.deletedAt === null && s.startedAt < before
+    );
   });
   const sets = await db.setLogs
     .where('sessionExerciseId')
@@ -56,9 +61,10 @@ export async function findRecordHistory(
 }
 
 /**
- * PR tạm của từng set (theo id) của một bài trong buổi đang mở: mỗi set so với lịch sử và
- * các set ghi trước nó trong buổi, kể cả set của lần khác cùng bài, cùng quy ước ghi tạ
- * trong buổi (bài thêm hai lần). Set không lập PR thì không có mặt.
+ * PR tạm của từng set (theo id) của một bài trong một buổi (đang mở, hay đã kết thúc ở
+ * trang tóm tắt): mỗi set so với lịch sử trước buổi và các set ghi trước nó trong buổi, kể
+ * cả set của lần khác cùng bài, cùng quy ước ghi tạ trong buổi (bài thêm hai lần). Set
+ * không lập PR thì không có mặt.
  */
 export async function findSessionRecords(
   exercise: CatalogExercise | undefined,
@@ -72,8 +78,10 @@ export async function findSessionRecords(
       r.exerciseId === row.exerciseId &&
       r.loadInput === row.loadInput,
   );
+  const session = await db.workoutSessions.get(row.sessionId);
+  if (!session) return new Map();
   const [history, sets] = await Promise.all([
-    findRecordHistory(row.exerciseId),
+    findRecordHistory(row.exerciseId, session.startedAt),
     db.setLogs
       .where('sessionExerciseId')
       .anyOf(rows.map((r) => r.id))

@@ -19,6 +19,7 @@ import { MePage } from '@/routes/root-screens';
 import { TodayPage } from '@/routes/today';
 import { NotFoundPage, RouteError } from '@/routes/route-error';
 import { WorkoutLogPage } from '@/routes/workout-log';
+import { WorkoutSummaryPage } from '@/routes/workout-summary';
 import { WORKOUT_PATH } from '@/workout/workout-resume-bar';
 
 /** Route chỉ có khi dev: `import.meta.env.DEV` là hằng `false` ở bản build nên bị loại bỏ. */
@@ -70,6 +71,10 @@ export function createRoutes(auth: Auth): RouteObject[] {
             { path: '/me', Component: MePage },
             { path: '/me/account', Component: AccountPage },
             { path: WORKOUT_PATH, Component: WorkoutLogPage },
+            {
+              path: `${WORKOUT_PATH}/summary/:sessionId`,
+              Component: WorkoutSummaryPage,
+            },
           ],
         },
         ...devRoutes,

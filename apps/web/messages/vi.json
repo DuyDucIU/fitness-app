@@ -224,7 +224,6 @@
   ],
   "log_finish_confirm": "Kết thúc buổi",
   "log_keep_going": "Tập tiếp",
-  "log_finished": "Đã kết thúc buổi tập. Sẽ đồng bộ khi có mạng.",
   "log_set_progress": "Set {n}/{total}",
   "log_edit_set_name": "Sửa set {n} · {name}",
   "log_done_name": "{name} · xong",
@@ -253,6 +252,46 @@
   "log_pr_session_volume": "volume",
   "log_pr_volume_kg": "{value} kg",
   "log_pr_announce": "PR mới: {name}, {type}, {value}.",
+  "summary_label": "Tóm tắt buổi tập",
+  "summary_prs_label": "PR mới",
+  "summary_pr_row": "PR · {name}",
+  "summary_sync_saved": "Đã lưu trên máy",
+  "summary_sync_saved_body": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} set sẽ đồng bộ khi có mạng trở lại. Đừng xoá dữ liệu trình duyệt trước đó.",
+        "countPlural=other": "{count} set sẽ đồng bộ khi có mạng trở lại. Đừng xoá dữ liệu trình duyệt trước đó."
+      }
+    }
+  ],
+  "summary_sync_saved_body_plain": "Sẽ đồng bộ khi có mạng trở lại. Đừng xoá dữ liệu trình duyệt trước đó.",
+  "summary_sync_syncing": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Đang đồng bộ {count} set…",
+        "countPlural=other": "Đang đồng bộ {count} set…"
+      }
+    }
+  ],
+  "summary_sync_syncing_body": "Bạn có thể đóng app; app sẽ đồng bộ nốt ở lần mở sau.",
+  "summary_sync_done_body": "Buổi tập đã được lưu và tính vào streak tuần của bạn.",
+  "summary_exercises_label": "Các bài trong buổi này",
+  "summary_skipped": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Bỏ qua {count} set",
+        "countPlural=other": "Bỏ qua {count} set"
+      }
+    }
+  ],
+  "summary_skipped_all": "Bỏ qua",
+  "summary_home": "Về trang chủ",
   "common_undo": "Hoàn tác",
   "history_empty_title": "Chưa có buổi tập nào",
   "history_empty_body": "Buổi tập đã kết thúc sẽ hiện ở đây, mới nhất trước. Bắt đầu buổi đầu tiên ngay thôi.",

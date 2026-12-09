@@ -364,6 +364,9 @@ describe('lịch sử buổi tập', () => {
     await user.click(
       within(dialog).getByRole('button', { name: 'Finish workout' }),
     );
+    await user.click(
+      await screen.findByRole('button', { name: 'Back to home' }),
+    );
     await screen.findByRole('button', { name: 'Start freestyle' });
     await user.click(screen.getByRole('link', { name: 'History' }));
 

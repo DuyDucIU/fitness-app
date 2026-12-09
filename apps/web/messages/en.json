@@ -231,7 +231,6 @@
   ],
   "log_finish_confirm": "Finish workout",
   "log_keep_going": "Keep going",
-  "log_finished": "Workout finished. It syncs when you’re online.",
   "log_set_progress": "Set {n}/{total}",
   "log_edit_set_name": "Edit set {n} · {name}",
   "log_done_name": "{name} · done",
@@ -260,6 +259,46 @@
   "log_pr_session_volume": "volume",
   "log_pr_volume_kg": "{value} kg",
   "log_pr_announce": "New PR: {name}, {type}, {value}.",
+  "summary_label": "Workout summary",
+  "summary_prs_label": "New PRs",
+  "summary_pr_row": "PR · {name}",
+  "summary_sync_saved": "Saved on this device",
+  "summary_sync_saved_body": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} set will sync once you’re back online. Don’t clear your browser data before then.",
+        "countPlural=other": "{count} sets will sync once you’re back online. Don’t clear your browser data before then."
+      }
+    }
+  ],
+  "summary_sync_saved_body_plain": "It will sync once you’re back online. Don’t clear your browser data before then.",
+  "summary_sync_syncing": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Syncing {count} set…",
+        "countPlural=other": "Syncing {count} sets…"
+      }
+    }
+  ],
+  "summary_sync_syncing_body": "You can close the app; it’ll finish next time you open it.",
+  "summary_sync_done_body": "This workout is saved and counts toward your weekly streak.",
+  "summary_exercises_label": "Exercises in this session",
+  "summary_skipped": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "Skipped {count} set",
+        "countPlural=other": "Skipped {count} sets"
+      }
+    }
+  ],
+  "summary_skipped_all": "Skipped",
+  "summary_home": "Back to home",
   "common_undo": "Undo",
   "history_empty_title": "No workouts yet",
   "history_empty_body": "Finished workouts land here, newest first. Your first one is a tap away.",
