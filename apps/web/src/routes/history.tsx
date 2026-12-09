@@ -1,8 +1,8 @@
-import type { WorkoutSession } from '@fitness/contract';
 import * as React from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
-import { equipmentLabel } from '@/catalog/display';
+import { equipmentLabel, exerciseNames } from '@/catalog/display';
+import { useCatalog } from '@/catalog/use-catalog';
 import { AppShell, Foot, TopBar } from '@/components/app-shell';
 import { Bib, BibBand } from '@/components/bib';
 import { Block, Row, RowEnd, RowKey, RowValue } from '@/components/block';
@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/empty-state';
 import { NumberInput } from '@/components/field';
 import {
   ChevronIcon,
+  CloseIcon,
   EditIcon,
   MoreIcon,
   PlayIcon,
@@ -31,7 +32,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { useComingSoon } from '@/hooks/use-coming-soon';
 import { useSyncStatus } from '@/hooks/use-sync-status';
 import {
   formatLongDate,
@@ -40,23 +40,30 @@ import {
   formatTime,
   formatWeekdayShort,
 } from '@/lib/format';
+import { getLocale } from '@/lib/i18n';
 import { m } from '@/paraglide/messages.js';
+import { ExerciseFilterSheet } from '@/routes/history-exercise-filter';
 import { RootScreen } from '@/routes/root-screens';
 import {
   draftFrom,
   exerciseName,
   loadLabel,
   logKind,
+  recordTypeText,
   type SetDraft,
   setText,
   setValuesOf,
+  workoutName,
 } from '@/workout/display';
 import {
   groupByWeek,
+  type HistoryFilter,
   type HistoryWorkout,
   useFinishedWorkout,
   useHistory,
 } from '@/workout/history';
+import { HISTORY_PRS_PATH, historyExercisePath } from '@/workout/history-paths';
+import type { RecordHit } from '@/workout/session-records';
 import {
   deleteSession,
   restoreSession,
@@ -64,68 +71,142 @@ import {
   type WorkoutExercise,
 } from '@/workout/session';
 
-/** Tên buổi: tên ngày tập, hoặc "Tập tự do". Chưa có routine trên máy nên chưa có tên ngày. */
-function workoutName(session: WorkoutSession): string {
-  return session.routineDayId === null
-    ? m.log_freestyle()
-    : m.history_routine_workout();
-}
-
-/** Workouts | PRs. Màn PR theo bài làm ở #33, tới lúc đó báo "Coming soon". */
-function HistoryTabs() {
-  const comingSoon = useComingSoon();
+/** Workouts | PRs (prototypes/history › subtabs). */
+export function HistoryTabs() {
   return (
     <Subtabs
       aria-label={m.history_tabs_label()}
       items={[
         { to: '/history', label: m.history_tab_workouts() },
-        { onClick: comingSoon, label: m.history_tab_prs() },
+        { to: HISTORY_PRS_PATH, label: m.history_tab_prs() },
       ]}
     />
   );
 }
 
-/** Lọc theo bài và khoảng ngày (#33): hiện đủ chip như prototype, chưa lọc được thì báo. */
-function HistoryFilters() {
-  const comingSoon = useComingSoon();
+type Range = '4w' | '3m' | 'all';
+
+/** Mốc bắt đầu (0 giờ, giờ trên máy) của khoảng; theo ngày để bộ lọc không đổi trong ngày. */
+function rangeStart(range: Range): string | null {
+  if (range === 'all') return null;
+  const day = new Date();
+  day.setHours(0, 0, 0, 0);
+  if (range === '4w') day.setDate(day.getDate() - 28);
+  else day.setMonth(day.getMonth() - 3);
+  return day.toISOString();
+}
+
+/** Lọc theo bài và khoảng ngày (UC20 bước 1, prototypes/history › .filters). */
+function HistoryFilters({
+  exerciseId,
+  range,
+  onExercise,
+  onRange,
+}: {
+  exerciseId: string | null;
+  range: Range;
+  onExercise: (exerciseId: string | null) => void;
+  onRange: (range: Range) => void;
+}) {
+  const [picking, setPicking] = React.useState(false);
+  const catalog = useCatalog();
+  const picked = exerciseId
+    ? catalog?.find((e) => e.id === exerciseId)
+    : undefined;
+  const ranges = [
+    ['4w', m.history_filter_4w()],
+    ['3m', m.history_filter_3m()],
+    ['all', m.history_filter_all()],
+  ] as const;
   return (
-    <ChipRow
-      role="group"
-      aria-label={m.history_filters_label()}
-      className="flex-none px-3 pb-2"
-    >
-      <Chip className="h-10" onClick={comingSoon}>
-        <SearchIcon className="size-5" aria-hidden />
-        {m.history_filter_exercise()}
-      </Chip>
-      <Chip className="h-10" pressed={false} onClick={comingSoon}>
-        {m.history_filter_4w()}
-      </Chip>
-      <Chip className="h-10" pressed={false} onClick={comingSoon}>
-        {m.history_filter_3m()}
-      </Chip>
-      <Chip className="h-10" pressed>
-        {m.history_filter_all()}
-      </Chip>
-    </ChipRow>
+    <>
+      <ChipRow
+        role="group"
+        aria-label={m.history_filters_label()}
+        className="flex-none px-3 pb-2"
+      >
+        {exerciseId ? (
+          <span className="flex h-10 flex-none items-center gap-1 rounded-sm border-[1.5px] border-ink bg-ink pr-1 pl-3 font-semibold whitespace-nowrap text-tyvek">
+            {picked
+              ? exerciseNames(picked, getLocale()).name
+              : m.log_unknown_exercise()}
+            <button
+              type="button"
+              aria-label={m.history_filter_clear()}
+              className="grid size-8 place-items-center"
+              onClick={() => onExercise(null)}
+            >
+              <CloseIcon className="size-4" aria-hidden />
+            </button>
+          </span>
+        ) : (
+          <Chip className="h-10" onClick={() => setPicking(true)}>
+            <SearchIcon className="size-5" aria-hidden />
+            {m.history_filter_exercise()}
+          </Chip>
+        )}
+        {ranges.map(([value, label]) => (
+          <Chip
+            key={value}
+            className="h-10"
+            pressed={range === value}
+            onClick={() => onRange(value)}
+          >
+            {label}
+          </Chip>
+        ))}
+      </ChipRow>
+      <ExerciseFilterSheet
+        open={picking}
+        onOpenChange={setPicking}
+        onPick={(exercise) => {
+          setPicking(false);
+          onExercise(exercise.id);
+        }}
+      />
+    </>
   );
 }
 
 /**
  * History › Workouts (prototypes/history, UC20 bước 1): các buổi đã kết thúc, mới nhất
  * trước, nhóm theo tuần (thứ Hai – Chủ nhật), gồm cả buổi kéo về từ server. Số buổi so với
- * mục tiêu tuần (#36, #37), PR (#33) và deload (#30) hiện khi có các tính năng đó.
+ * mục tiêu tuần (#36, #37) và deload (#30) hiện khi có các tính năng đó. Lọc theo bài và
+ * khoảng ngày; số PR trên mỗi buổi là PR tạm tính trên máy (UC17), nên có cả khi offline.
  */
 export function HistoryPage() {
-  const workouts = useHistory();
-  const empty = workouts?.length === 0;
+  const [exerciseId, setExerciseId] = React.useState<string | null>(null);
+  const [range, setRange] = React.useState<Range>('all');
+  const filter = React.useMemo<HistoryFilter>(
+    () => ({ exerciseId, from: rangeStart(range) }),
+    [exerciseId, range],
+  );
+  const history = useHistory(filter);
+  const workouts = history?.workouts;
+  const empty = history?.total === 0;
+  const catalog = useCatalog();
+  const filteredName = exerciseId
+    ? (() => {
+        const found = catalog?.find((e) => e.id === exerciseId);
+        return found
+          ? exerciseNames(found, getLocale()).name
+          : m.log_unknown_exercise();
+      })()
+    : null;
   return (
     <RootScreen
       title={m.nav_history()}
       banner={
         <>
           <HistoryTabs />
-          {!empty && <HistoryFilters />}
+          {!empty && (
+            <HistoryFilters
+              exerciseId={exerciseId}
+              range={range}
+              onExercise={setExerciseId}
+              onRange={setRange}
+            />
+          )}
         </>
       }
     >
@@ -148,6 +229,21 @@ export function HistoryPage() {
             {m.history_empty_body()}
           </EmptyState>
         </section>
+      )}
+      {!empty && workouts?.length === 0 && (
+        <Block>
+          <EmptyState
+            action={
+              <Button variant="line" onClick={() => setRange('all')}>
+                {m.history_show_all_time()}
+              </Button>
+            }
+          >
+            {filteredName
+              ? m.history_filtered_empty_exercise({ name: filteredName })
+              : m.history_filtered_empty()}
+          </EmptyState>
+        </Block>
       )}
       {!!workouts?.length && <WeekList workouts={workouts} />}
     </RootScreen>
@@ -189,7 +285,7 @@ function WorkoutRow({
   workout: HistoryWorkout;
   longest: number;
 }) {
-  const { session, workingSets, minutes, unsynced } = workout;
+  const { session, workingSets, minutes, unsynced, records } = workout;
   const start = new Date(session.startedAt);
   const sub = [
     m.history_row_sub({
@@ -218,7 +314,13 @@ function WorkoutRow({
             style={{ width: `${Math.round((minutes / longest) * 100)}%` }}
           />
         </span>
-        <RowEnd chevron />
+        <RowEnd chevron>
+          {records.length > 0 && (
+            <span className="rounded-full bg-ink px-2 py-1 text-label tracking-[0.06em] text-orange">
+              {m.history_pr_count({ count: records.length })}
+            </span>
+          )}
+        </RowEnd>
       </Link>
     </Row>
   );
@@ -264,7 +366,6 @@ interface EditState {
 }
 
 function SessionDetail({ workout }: { workout: HistoryWorkout }) {
-  const comingSoon = useComingSoon();
   const navigate = useNavigate();
   const toast = useToast();
   const { online } = useSyncStatus();
@@ -272,7 +373,7 @@ function SessionDetail({ workout }: { workout: HistoryWorkout }) {
   const [confirmDelete, setConfirmDelete] = React.useState(false);
   const [edit, setEdit] = React.useState<EditState | null>(null);
   const [saving, setSaving] = React.useState(false);
-  const { session, exercises, workingSets, minutes } = workout;
+  const { session, exercises, workingSets, minutes, records } = workout;
   const start = new Date(session.startedAt);
   const name = workoutName(session);
   const date = formatShortDate(start);
@@ -399,10 +500,15 @@ function SessionDetail({ workout }: { workout: HistoryWorkout }) {
         {edit ? (
           <BibBand edit>{m.history_editing_band({ name, date })}</BibBand>
         ) : (
-          <div className="flex min-h-14 items-center bg-ink px-4 py-1.5 text-tyvek">
+          <div className="flex min-h-14 items-center gap-3 bg-ink px-4 py-1.5 text-tyvek">
             <span className="line-clamp-2 min-w-0 flex-1 label-caps">
               {name} · {date}
             </span>
+            {records.length > 0 && (
+              <b className="text-num leading-none text-orange numeral">
+                {m.history_pr_count({ count: records.length })}
+              </b>
+            )}
           </div>
         )}
         <dl className="grid grid-cols-3 gap-3 px-4 pt-4 pb-2">
@@ -420,7 +526,12 @@ function SessionDetail({ workout }: { workout: HistoryWorkout }) {
         <ExerciseBlock
           key={item.row.id}
           item={item}
-          onOpenExercise={comingSoon}
+          records={records}
+          onOpenExercise={() =>
+            void navigate(
+              historyExercisePath(item.row.exerciseId, item.row.loadInput),
+            )
+          }
           edit={
             edit && {
               drafts: edit.drafts,
@@ -509,11 +620,14 @@ interface ExerciseEdit extends EditState {
 
 function ExerciseBlock({
   item,
+  records,
   onOpenExercise,
   edit,
 }: {
   item: WorkoutExercise;
-  /** Mở lịch sử và PR của bài (#33). */
+  /** PR tạm của cả buổi: set nào lập PR thì hàng đảo nền mực kèm loại PR. */
+  records: RecordHit[];
+  /** Mở lịch sử và PR của bài (UC20). */
   onOpenExercise: () => void;
   /** Có khi đang sửa buổi (UC11). */
   edit?: ExerciseEdit | null;
@@ -551,13 +665,24 @@ function ExerciseBlock({
             );
             // Bài ghi bằng thời gian, quãng đường (#13) chưa sửa được: giữ hàng chỉ đọc.
             if (!edit || kind === 'unsupported') {
+              const record = edit
+                ? undefined
+                : records.find((r) => r.setId === set.id);
               return (
                 <li key={set.id}>
-                  <Row className="first:border-t">
+                  <Row
+                    tone={record ? 'inverse' : undefined}
+                    className="first:border-t"
+                  >
                     {key}
                     <RowValue>
                       {setText(kind, set.weightValue, set.reps)}
                     </RowValue>
+                    {record && (
+                      <RowEnd>
+                        {m.log_pr_row({ type: recordTypeText(record.record) })}
+                      </RowEnd>
+                    )}
                   </Row>
                 </li>
               );

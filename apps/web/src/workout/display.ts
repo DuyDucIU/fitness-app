@@ -1,4 +1,11 @@
-import type { LoadInput, SetLog } from '@fitness/contract';
+import type {
+  CatalogExercise,
+  LoadInput,
+  PersonalRecord,
+  PrType,
+  SetLog,
+  WorkoutSession,
+} from '@fitness/contract';
 import type { NewRecord, PastSet } from '@fitness/engine';
 
 import { exerciseNames } from '@/catalog/display';
@@ -126,4 +133,61 @@ export function recordValueText(
   return kind === 'reps'
     ? `${formatNumber(record.value)} ${m.log_unit_reps()}`
     : m.log_pr_volume_kg({ value: formatNumber(record.value) });
+}
+
+/** Tên loại PR trên màn PR và màn bài (prototype › PRTYPE). */
+export function recordTypeLabel(type: PrType): string {
+  switch (type) {
+    case 'e1rm':
+      return m.record_type_e1rm();
+    case 'weight_at_reps':
+      return m.record_type_weight_at_reps();
+    case 'max_reps':
+      return m.record_type_max_reps();
+    case 'session_volume':
+      return m.record_type_session_volume();
+  }
+}
+
+/**
+ * Số của một PR chuẩn từ server: e1RM và volume là kg ("107,7 kg", "1.960 kg"), `weight_at_reps`
+ * là mức tạ × reps ("80 × 8", bài reps có tạ đeo thêm: "+7,5 × 6"), `max_reps` là số reps. Bài chỉ
+ * reps thì volume là tổng reps.
+ */
+export function personalRecordText(
+  kind: LogKind,
+  record: Pick<PersonalRecord, 'type' | 'value' | 'reps'>,
+): string {
+  switch (record.type) {
+    case 'e1rm':
+      return m.record_kg({
+        value: formatNumber(record.value, { maxFractionDigits: 1 }),
+      });
+    case 'weight_at_reps':
+      return kind === 'reps'
+        ? `+${formatNumber(record.value)} × ${record.reps ?? '–'}`
+        : setText(kind, record.value, record.reps);
+    case 'max_reps':
+      return `${formatNumber(record.value)} ${m.log_unit_reps()}`;
+    case 'session_volume':
+      return kind === 'reps'
+        ? `${formatNumber(record.value)} ${m.log_unit_reps()}`
+        : m.record_kg({ value: formatNumber(record.value) });
+  }
+}
+
+/** Tên buổi: tên ngày tập, hoặc "Tập tự do". Chưa có routine trên máy nên chưa có tên ngày. */
+export function workoutName(
+  session: Pick<WorkoutSession, 'routineDayId'>,
+): string {
+  return session.routineDayId === null
+    ? m.log_freestyle()
+    : m.history_routine_workout();
+}
+
+/** Kiểu ghi theo `metric_type` của bài trong catalog: chỉ reps, hay tạ × reps (cả khi chưa rõ). */
+export function metricKind(
+  metric: CatalogExercise['metricType'] | undefined,
+): LogKind {
+  return metric === 'reps' ? 'reps' : 'weight_reps';
 }

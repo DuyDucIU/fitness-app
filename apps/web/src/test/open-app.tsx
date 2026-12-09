@@ -1,6 +1,8 @@
 import type {
   CatalogResponse,
   ProgressResponse,
+  RecordsQuery,
+  RecordsResponse,
   SyncEvent,
   SyncPullResponse,
 } from '@fitness/contract';
@@ -17,6 +19,7 @@ import type { BodyMetricsApi, RoutinesApi } from '@/lib/api';
 import { ApiError } from '@/lib/errors';
 import { fakeBodyMetricsServer } from '@/progress/testing';
 import { BodyMetricsApiContext } from '@/progress/use-body-metrics';
+import { RecordsFetchContext } from '@/progress/use-records';
 import { ProgressFetchContext } from '@/progress/use-progress';
 import { createRoutes } from '@/router';
 import { RoutineSyncContext } from '@/routines/routine-context';
@@ -40,6 +43,7 @@ function offlineBodyMetrics(): BodyMetricsApi {
  * - `routinesApi`: REST routine giả (thường là `fakeRoutinesServer().api`); hàm không truyền
  *   thì như đang mất mạng.
  * - `fetchProgress`: GET /v1/progress giả; mặc định như đang mất mạng. `online`: trình duyệt có mạng không (mặc định có).
+ * - `fetchRecords`: GET /v1/records giả; mặc định như đang mất mạng.
  * - `bodyMetricsApi`: REST chỉ số cơ thể giả (thường là `fakeBodyMetricsServer().api`);
  *   mặc định như đang mất mạng.
  * - `reconnect()`: giả lập trình duyệt có mạng trở lại.
@@ -53,6 +57,7 @@ export async function openApp(
     pullChanges?: (since?: string) => Promise<SyncPullResponse>;
     routinesApi?: Partial<RoutinesApi>;
     fetchProgress?: () => Promise<ProgressResponse>;
+    fetchRecords?: (query?: RecordsQuery) => Promise<RecordsResponse>;
     bodyMetricsApi?: BodyMetricsApi;
     online?: () => boolean;
   } = {},
@@ -65,6 +70,8 @@ export async function openApp(
     bodyMetricsApi = offlineBodyMetrics(),
     fetchProgress = () =>
       Promise.reject<ProgressResponse>(new ApiError('network', 0)),
+    fetchRecords = () =>
+      Promise.reject<RecordsResponse>(new ApiError('network', 0)),
     online,
     ...authOptions
   } = options;
@@ -132,11 +139,13 @@ export async function openApp(
     <AuthContext value={ctx.auth}>
       <RoutineSyncContext value={routineSync}>
         <ProgressFetchContext value={fetchProgress}>
-          <BodyMetricsApiContext value={bodyMetricsApi}>
-            <ToastProvider>
-              <RouterProvider router={router} />
-            </ToastProvider>
-          </BodyMetricsApiContext>
+          <RecordsFetchContext value={fetchRecords}>
+            <BodyMetricsApiContext value={bodyMetricsApi}>
+              <ToastProvider>
+                <RouterProvider router={router} />
+              </ToastProvider>
+            </BodyMetricsApiContext>
+          </RecordsFetchContext>
         </ProgressFetchContext>
       </RoutineSyncContext>
     </AuthContext>,

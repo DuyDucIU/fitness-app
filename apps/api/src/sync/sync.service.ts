@@ -13,6 +13,7 @@ import type {
 } from '@fitness/contract';
 import type { AuthContext } from '../auth/auth.types';
 import { PrismaService } from '../prisma/prisma.service';
+import { RecordsService } from '../records/records.service';
 import { UsersService } from '../users/users.service';
 import { Prisma } from '../generated/prisma/client';
 import { decodeCursor, encodeCursor, readChanges } from './pull-sources';
@@ -28,12 +29,16 @@ type Written = Promise<unknown[]>;
  * Quyền: mỗi câu lệnh chỉ ghi khi cả bản ghi gửi lên (buổi/bài cha, bài trong catalog) lẫn
  * bản ghi đang có trên server (khi trùng id) thuộc về user; không thì không có dòng nào
  * được ghi và cả batch bị huỷ với 403.
+ *
+ * PR chuẩn (UC17 bước 4): cùng transaction, sau khi ghi xong batch, tính lại PR của mọi bài bị
+ * ảnh hưởng (xem `affectedExercises`), nên PR luôn khớp dữ liệu gốc dù set bị sửa hay xoá.
  */
 @Injectable()
 export class SyncService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly users: UsersService,
+    private readonly records: RecordsService,
   ) {}
 
   async push(
@@ -43,6 +48,8 @@ export class SyncService {
     // Lần đẩy đầu có thể tới trước GET /me (app không chờ /me để ghi buổi tập).
     const userId = await this.users.ensureUserId(auth);
     await this.prisma.$transaction(async (tx) => {
+      // Bài của dữ liệu trước khi ghi (set chuyển sang bài khác, buổi đổi ngày...) và sau khi ghi.
+      const affected = await affectedExercises(tx, userId, events);
       // Đúng thứ tự trên máy: bài/set có thể trỏ tới buổi/bài vừa tạo trong cùng batch.
       for (const event of events) {
         const written = await write(tx, userId, event);
@@ -52,6 +59,10 @@ export class SyncService {
           );
         }
       }
+      for (const id of await affectedExercises(tx, userId, events)) {
+        affected.add(id);
+      }
+      await this.records.recompute(tx, userId, [...affected]);
     });
     return { applied: events.length };
   }
@@ -88,6 +99,36 @@ export class SyncService {
       hasMore,
     };
   }
+}
+
+/**
+ * Bài mà PR có thể đổi vì batch: bài của các set và dòng bài được ghi, và mọi bài của buổi được
+ * ghi (xoá, hoàn tác, đổi giờ bắt đầu hay kết thúc đổi lịch sử của mọi bài trong buổi). Chỉ tính
+ * dữ liệu của user, và gọi trước lẫn sau khi ghi để bắt cả bài cũ lẫn bài mới của bản ghi bị
+ * chuyển. Gợi ý và cài đặt bài tập không ảnh hưởng PR.
+ */
+async function affectedExercises(
+  tx: Tx,
+  userId: string,
+  events: SyncEvent[],
+): Promise<Set<string>> {
+  const ids = (entity: SyncEvent['entity']) =>
+    events.flatMap((e) => (e.entity === entity ? [syncKeyOf(e)] : []));
+  const sets = ids('set_logs');
+  const rows = ids('session_exercises');
+  const sessions = ids('workout_sessions');
+  if (sets.length + rows.length + sessions.length === 0) return new Set();
+  const found = await tx.$queryRaw<{ exercise_id: string }[]>`
+    SELECT se.exercise_id::text AS exercise_id
+    FROM session_exercises se
+    JOIN workout_sessions w ON w.id = se.session_id
+    WHERE w.user_id = ${userId}::uuid
+      AND (se.id = ANY(${rows}::uuid[])
+        OR w.id = ANY(${sessions}::uuid[])
+        OR se.id IN (
+          SELECT sl.session_exercise_id FROM set_logs sl WHERE sl.id = ANY(${sets}::uuid[])))
+    GROUP BY se.exercise_id`;
+  return new Set(found.map((r) => r.exercise_id));
 }
 
 function write(tx: Tx, userId: string, event: SyncEvent): Written {

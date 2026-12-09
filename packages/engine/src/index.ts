@@ -59,6 +59,11 @@ export {
   type ProgressWeek,
 } from './progress';
 export {
+  type BuildRecordsInput,
+  type BuildRecordsRow,
+  type BuildRecordsSet,
+  buildRecords,
+  type BuiltRecord,
   E1RM_MAX_REPS,
   e1rm,
   type NewRecord,

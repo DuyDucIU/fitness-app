@@ -110,6 +110,14 @@ enum BodyMetricSource {
   health_connect
 }
 
+/// Loại PR (PERSONAL_RECORDS.pr_type), khớp `PR_TYPES` của engine.
+enum PrType {
+  e1rm
+  weight_at_reps
+  max_reps
+  session_volume
+}
+
 /// Ngôn ngữ giao diện (D27, SDD 3.5). Tiếng Anh là mặc định.
 enum Locale {
   en
@@ -138,6 +146,7 @@ model User {
   suggestions      Suggestion[]
   bodyMetrics      BodyMetric[]
   exerciseSettings UserExerciseSetting[]
+  personalRecords  PersonalRecord[]
 
   @@map("users")
 }
@@ -176,6 +185,7 @@ model Exercise {
   sessionExercises SessionExercise[]
   routineExercises RoutineExercise[]
   userSettings     UserExerciseSetting[]
+  personalRecords  PersonalRecord[]
 
   @@unique([source, sourceRef])
   @@map("exercises")
@@ -348,6 +358,7 @@ model SetLog {
   deletedAt         DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   sessionExercise SessionExercise @relation(fields: [sessionExerciseId], references: [id], onDelete: Cascade)
+  personalRecords PersonalRecord[]
 
   @@index([sessionExerciseId])
   @@map("set_logs")
@@ -431,4 +442,35 @@ model BodyMetric {
   @@unique([userId, source, externalId])
   @@index([userId, measuredAt(sort: Desc)])
   @@map("body_metrics")
+}
+
+// PR chuẩn (UC17 bước 4, UC20): dữ liệu dẫn xuất, tính lại từ set và buổi gốc bằng
+// `buildRecords` của engine, không cộng dồn. Server tính lại các bài bị ảnh hưởng trong cùng
+// transaction với mỗi lần push (xoá hết dòng của user × bài rồi ghi lại), nên sửa hay xoá set
+// làm PR biến mất, và đẩy lại cùng một batch ra cùng kết quả. Mỗi dòng là một lần vượt kỷ lục
+// (không chỉ kỷ lục hiện tại). `load_input` không có ở ERD gốc: PR chỉ so trong cùng quy ước
+// ghi tạ (D15) nên màn PR phải nhóm theo đó. Giá trị luôn tính bằng kg. Xoá user, bài hay set
+// thì xoá theo cascade.
+
+model PersonalRecord {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  exerciseId String    @map("exercise_id") @db.Uuid
+  loadInput  LoadInput @map("load_input")
+  prType     PrType    @map("pr_type")
+  /// Số reps của set; null với `session_volume`. Với `weight_at_reps` là N.
+  reps       Int?
+  /// e1RM (kg), tạ (kg), số reps, hay tổng volume của buổi
+  value      Decimal   @db.Decimal
+  /// Set đã lập PR (với `session_volume`: set đẩy tổng của buổi qua kỷ lục)
+  setLogId   String    @map("set_log_id") @db.Uuid
+  achievedAt DateTime  @map("achieved_at") @db.Timestamptz(6)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exercise Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  setLog   SetLog   @relation(fields: [setLogId], references: [id], onDelete: Cascade)
+
+  @@unique([setLogId, prType])
+  @@index([userId, exerciseId, achievedAt(sort: Desc)])
+  @@map("personal_records")
 }

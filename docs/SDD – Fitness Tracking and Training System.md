@@ -410,9 +410,10 @@ erDiagram
         uuid id PK
         uuid user_id FK
         uuid exercise_id FK
+        text load_input "same set as SESSION_EXERCISES.load_input, PRs only compare within one"
         text pr_type "e1rm | weight_at_reps | max_reps | session_volume"
-        int reps
-        numeric value
+        int reps "null for session_volume"
+        numeric value "kg (e1rm, weight, volume), reps for max_reps"
         uuid set_log_id FK
         timestamptz achieved_at
     }
@@ -540,6 +541,9 @@ erDiagram
 - **Routine (UC05):** xoá routine là đặt `archived_at` và thôi dùng; ngày tập và bài vẫn giữ trong DB để buổi tập cũ còn tra được tên ngày. Xoá một ngày tập hay một bài trong ngày là xoá hẳn; routine luôn còn ít nhất một ngày (xoá ngày cuối trả 409). Mỗi user tối đa một routine đang dùng (partial unique index `routines(user_id) WHERE is_active`), được phép không có routine nào đang dùng. `WORKOUT_SESSIONS.routine_day_id` và `SESSION_EXERCISES.routine_exercise_id` **không** có khoá ngoại sang bảng routine: buổi ghi offline có thể đẩy lên sau khi ngày tập đã bị xoá, và mọi chỗ đọc id này đều tra ngày/bài, tra không ra thì coi như tập tự do / bài ad hoc. Bài đo quãng đường trong ngày tập chỉ có số set và thời gian nghỉ, không có target.
 - **Program không lưu trong DB:** program là YAML trong `packages/programs`, API đọc khi phục vụ danh sách program và khi tạo routine từ program; tên bài trong YAML (id của free-exercise-db) ánh xạ sang `EXERCISES` qua `source_ref`. Routine tạo từ program lưu `source = 'program'` và `program_id` (id trong YAML, không phải khoá ngoại).
 - **Dữ liệu dẫn xuất:** `PERSONAL_RECORDS` và các field streak trong `GOALS` chỉ là cache, tính lại được từ `SET_LOGS`/`WORKOUT_SESSIONS`. Phải tính lại khi user sửa hoặc xoá dữ liệu gốc — không cộng dồn, để idempotent với dữ liệu offline sync trễ.
+  - **PR (UC17 bước 4, #33):** mỗi lần `POST /sync/push`, trong cùng transaction, server tìm các bài bị ảnh hưởng (bài của set, dòng bài và buổi vừa ghi, cả trước lẫn sau khi ghi) rồi xoá hết dòng `PERSONAL_RECORDS` của user × bài và ghi lại bằng `buildRecords` của `packages/engine` (gọi `newRecords` cho từng set, nên khớp từng set với PR tạm trên máy). Khoá advisory theo user để hai lần push đồng thời không ghi chồng. Chỉ tính buổi đã kết thúc, chưa xoá; set `working` chưa xoá của bài chưa xoá; tạ quy về kg theo `input_unit`.
+  - Mỗi dòng là **một lần vượt kỷ lục** (không chỉ kỷ lục hiện tại); `set_log_id` là set lập PR (với `session_volume`: set đẩy tổng của buổi qua kỷ lục), unique theo (`set_log_id`, `pr_type`). `load_input` là cột bổ sung so với ERD đầu tiên vì PR chỉ so trong cùng quy ước ghi tạ (D15). Xoá user, bài hay set thì xoá cascade. `GET /v1/records?exerciseId=&type=` trả các dòng, mới nhất trước.
+  - Chưa có PR cho buổi còn mở; chưa loại buổi deload (#30).
 - **Song ngữ:** `EXERCISES` và `MUSCLES` có tên ở cả hai ngôn ngữ (`name_en`, `name_vi`); `USERS.locale` lưu ngôn ngữ giao diện (mặc định `en`). Xem 3.5.
 - **Chuẩn hoá nhóm cơ:** dùng bảng `MUSCLES` + `EXERCISE_MUSCLES` thay vì mảng text, để volume theo nhóm cơ không bị lệch vì từ đồng nghĩa.
 - **Index:** `workout_sessions(user_id, started_at desc)`, `session_exercises(exercise_id)` cho truy vấn "lần trước"; cân nhắc denormalize `user_id` vào `session_exercises` nếu truy vấn chậm. GIN trigram trên `exercise_aliases(alias_normalized)` (tìm phía server, khi có mạng; offline tìm trên cache — 3.2). Unique `daily_activities(user_id, day, source)`, unique `body_metrics(user_id, source, external_id)`.

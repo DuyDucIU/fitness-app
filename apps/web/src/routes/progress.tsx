@@ -17,7 +17,6 @@ import { Alert } from '@/components/empty-state';
 import { Select } from '@/components/field';
 import { AlertIcon, BackIcon, ChevronIcon, PlayIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
-import { useComingSoon } from '@/hooks/use-coming-soon';
 import {
   formatMonthShort,
   formatMonthYear,
@@ -36,6 +35,7 @@ import {
 import { useProgress } from '@/progress/use-progress';
 import { RootScreen } from '@/routes/root-screens';
 import { loadLabel } from '@/workout/display';
+import { historyExercisePath } from '@/workout/history-paths';
 
 /** Số tuần trước tuần đang xem dùng để tính trung bình (prototype progress). */
 const AVERAGE_WEEKS = 4;
@@ -384,7 +384,6 @@ interface E1rmOption {
 const seriesKey = (s: E1rmSeries) => `${s.exerciseId} ${s.loadInput}`;
 
 function E1rm({ series, from }: { series: E1rmSeries[]; from: string }) {
-  const comingSoon = useComingSoon();
   const catalog = useCatalog();
   const locale = getLocale();
   const options = React.useMemo<E1rmOption[]>(() => {
@@ -477,14 +476,18 @@ function E1rm({ series, from }: { series: E1rmSeries[]; from: string }) {
             yFormat={(v) => formatNumber(v, { maxFractionDigits: 0 })}
             empty={m.progress_e1rm_empty_range({ name: selected.name })}
           />
-          {/* #33: lịch sử và PR của bài. */}
           <Row asChild className="border-t border-rule-soft first:border-t">
-            <button type="button" onClick={comingSoon}>
+            <Link
+              to={historyExercisePath(
+                selected.series.exerciseId,
+                selected.series.loadInput,
+              )}
+            >
               <RowTitle>
                 {m.progress_all_records({ name: selected.name })}
               </RowTitle>
               <RowEnd chevron />
-            </button>
+            </Link>
           </Row>
         </>
       ) : (

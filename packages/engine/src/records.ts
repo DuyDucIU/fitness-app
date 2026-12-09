@@ -142,3 +142,110 @@ export function newRecords(input: NewRecordsInput): NewRecord[] {
   }
   return records;
 }
+
+/** Một working set cho `buildRecords`. */
+export interface BuildRecordsSet extends RecordSet {
+  id: string;
+  /** Giờ ghi set (ISO 8601); thứ tự ghi trong buổi, hoà thì theo `setIndex`. */
+  completedAt: string;
+  setIndex: number;
+}
+
+/**
+ * Các working set chưa xoá của một dòng bài (`SESSION_EXERCISES`) trong một buổi đã kết thúc,
+ * chưa xoá. Bài thêm hai lần trong buổi thì có hai hàng cùng `sessionId`.
+ */
+export interface BuildRecordsRow {
+  sessionId: string;
+  /** Giờ bắt đầu buổi (ISO 8601, cùng múi giờ giữa các hàng): mốc "buổi trước" của PR. */
+  startedAt: string;
+  loadInput: LoadInput;
+  sets: BuildRecordsSet[];
+}
+
+export interface BuildRecordsInput {
+  metric: Metric;
+  rows: BuildRecordsRow[];
+}
+
+/** Một PR đã lập: `NewRecord` kèm set, buổi và quy ước ghi tạ nơi nó lập. */
+export interface BuiltRecord extends NewRecord {
+  setId: string;
+  sessionId: string;
+  loadInput: LoadInput;
+  /** Giờ ghi set đã lập PR. */
+  achievedAt: string;
+}
+
+/**
+ * Tính lại mọi PR của một bài từ các buổi đã kết thúc (UC17 bước 4): mỗi set so với các buổi
+ * bắt đầu **trước** buổi của nó và các set ghi trước nó trong buổi, qua `newRecords`, nên khớp
+ * từng set với PR tạm trên máy. Không đọc trạng thái nào ngoài đầu vào, nên tính lại lúc nào
+ * cũng ra cùng kết quả (không cộng dồn); set bị sửa hay xoá thì PR của nó tự biến mất.
+ *
+ * Kết quả theo thứ tự thời gian: buổi bắt đầu sớm trước, trong buổi theo thứ tự ghi set.
+ */
+export function buildRecords(input: BuildRecordsInput): BuiltRecord[] {
+  // Gộp các hàng cùng buổi và quy ước ghi tạ, như `RecordSession` của PR tạm trên máy.
+  const groups = new Map<
+    string,
+    {
+      sessionId: string;
+      startedAt: string;
+      loadInput: LoadInput;
+      sets: BuildRecordsSet[];
+    }
+  >();
+  for (const row of input.rows) {
+    const key = `${row.sessionId} ${row.loadInput}`;
+    const group = groups.get(key) ?? {
+      sessionId: row.sessionId,
+      startedAt: row.startedAt,
+      loadInput: row.loadInput,
+      sets: [],
+    };
+    group.sets.push(...row.sets);
+    groups.set(key, group);
+  }
+  const ordered = [...groups.values()]
+    .map((g) => ({
+      ...g,
+      startedMs: Date.parse(g.startedAt),
+      sets: [...g.sets].sort(
+        (a, b) =>
+          Date.parse(a.completedAt) - Date.parse(b.completedAt) ||
+          a.setIndex - b.setIndex,
+      ),
+    }))
+    .sort(
+      (a, b) =>
+        a.startedMs - b.startedMs ||
+        a.sessionId.localeCompare(b.sessionId) ||
+        a.loadInput.localeCompare(b.loadInput),
+    );
+
+  const records: BuiltRecord[] = [];
+  for (const group of ordered) {
+    const history: RecordSession[] = ordered
+      .filter((h) => h.startedMs < group.startedMs)
+      .map((h) => ({ loadInput: h.loadInput, sets: h.sets }));
+    group.sets.forEach((set, i) => {
+      for (const found of newRecords({
+        metric: input.metric,
+        loadInput: group.loadInput,
+        history,
+        earlier: group.sets.slice(0, i),
+        set,
+      })) {
+        records.push({
+          ...found,
+          setId: set.id,
+          sessionId: group.sessionId,
+          loadInput: group.loadInput,
+          achievedAt: set.completedAt,
+        });
+      }
+    });
+  }
+  return records;
+}

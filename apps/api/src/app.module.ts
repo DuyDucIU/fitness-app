@@ -9,6 +9,7 @@ import { validateEnv } from './config/env';
 import { HealthController } from './health/health.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProgressModule } from './progress/progress.module';
+import { RecordsModule } from './records/records.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { RoutinesModule } from './routines/routines.module';
 import { SyncModule } from './sync/sync.module';
@@ -24,6 +25,7 @@ import { UsersModule } from './users/users.module';
     RoutinesModule,
     SyncModule,
     ProgressModule,
+    RecordsModule,
     BodyMetricsModule,
   ],
   controllers: [HealthController],
