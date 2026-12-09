@@ -810,5 +810,50 @@
   "log_add_first_exercise": "Add first exercise",
   "log_freestyle_band": "Freestyle session",
   "log_no_history": "No history yet",
-  "log_no_history_hint": "New exercise. Log your first set by feel, and next time the app will remember."
+  "log_no_history_hint": "New exercise. Log your first set by feel, and next time the app will remember.",
+  "history_filter_clear": "Clear exercise filter",
+  "history_filter_picker_title": "Workouts with…",
+  "history_filter_picker_search": "Find exercise",
+  "history_filter_picker_placeholder": "Exercise name or nickname",
+  "history_filter_picker_empty": "You haven’t logged an exercise called “{query}”.",
+  "history_filter_picker_none": "Finish a workout and the exercises you log show up here.",
+  "history_filtered_empty": "No workouts in this range.",
+  "history_filtered_empty_exercise": "No workouts with {name} in this range.",
+  "history_show_all_time": "Show all time",
+  "history_pr_count": "{count} PR",
+  "prs_note": "Latest record per exercise. Records are compared only between sets logged the same way.",
+  "prs_list_label": "Personal records",
+  "prs_empty_title": "No records yet",
+  "prs_empty_body": "Your first logged set sets the bar. Records start from your second workout of an exercise.",
+  "prs_offline_title": "Records need a connection",
+  "prs_offline_body": "Records are worked out on the server from your synced workouts. They load as soon as you’re back online.",
+  "prs_error_title": "Couldn’t load your records",
+  "record_type_e1rm": "Estimated 1RM",
+  "record_type_weight_at_reps": "Heaviest at reps",
+  "record_type_max_reps": "Most reps",
+  "record_type_session_volume": "Best session volume",
+  "record_kg": "{value} kg",
+  "exhist_e1rm_title": "{unit} estimated 1RM",
+  "exhist_e1rm_sub": "From your best set last time. Epley: weight × (1 + reps ÷ 30).",
+  "exhist_chart_title": "{name} estimated 1RM",
+  "exhist_load_label": "Logged as",
+  "exhist_load_note": "You logged this more than one way. Each way gets its own chart and records.",
+  "exhist_records": "Records",
+  "exhist_sessions": "Every session",
+  "exhist_sessions_empty": "No finished workouts with this exercise yet.",
+  "exhist_settings": "Exercise settings",
+  "exhist_offline_title": "Records need a connection",
+  "exhist_offline_body": "The chart and records are worked out on the server. They load as soon as you’re back online.",
+  "exhist_no_records_title": "No records yet",
+  "exhist_no_records_body": "Your first logged set sets the bar.",
+  "history_filter_workouts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=one": "{count} workout",
+        "countPlural=other": "{count} workouts"
+      }
+    }
+  ]
 }

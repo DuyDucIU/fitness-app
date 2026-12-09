@@ -7,6 +7,8 @@ import { ExerciseLibraryPage } from '@/routes/exercise-library';
 import { ExerciseDetailPage } from '@/routes/exercise-detail';
 import { AccountPage } from '@/routes/me-account';
 import { HistoryPage, HistorySessionPage } from '@/routes/history';
+import { HistoryExercisePage } from '@/routes/history-exercise';
+import { HistoryPrsPage } from '@/routes/history-prs';
 import {
   DayPage,
   NewRoutinePage,
@@ -65,6 +67,11 @@ export function createRoutes(auth: Auth): RouteObject[] {
             { path: '/plans/:routineId', Component: RoutinePage },
             { path: '/plans/:routineId/days/:dayId', Component: DayPage },
             { path: '/history', Component: HistoryPage },
+            { path: '/history/prs', Component: HistoryPrsPage },
+            {
+              path: '/history/exercises/:exerciseId',
+              Component: HistoryExercisePage,
+            },
             { path: '/history/:sessionId', Component: HistorySessionPage },
             { path: '/progress', Component: ProgressPage },
             { path: '/progress/body', Component: BodyPage },

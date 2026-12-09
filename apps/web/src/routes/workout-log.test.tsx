@@ -777,7 +777,7 @@ describe('PR tạm trong buổi', () => {
 
   it('set vượt e1RM cũ: dải số áo báo PR với tên bài và số mới, hàng set ghi loại PR, offline', async () => {
     const user = userEvent.setup();
-    await openApp('/', signedInAn);
+    const app = await openApp('/', signedInAn);
     await startFreestyle(user);
     await addExercise(user, 'bench', /Barbell Bench Press - Medium Grip/);
 
@@ -793,14 +793,18 @@ describe('PR tạm trong buổi', () => {
       expect(setRows()[0]).toBe('Set 1 85 × 8 PR · e1RM 107.7 kg'),
     );
 
-    // Chạm hàng PR: màn PR của bài thuộc #33, giờ báo "Coming soon"; hàng trở lại ✓.
+    // Chạm hàng PR: mở màn lịch sử và PR của đúng bài, đúng cách ghi tạ (UC17 bước 3).
     await user.click(screen.getByRole('button', { name: /^Set 1/ }));
-    expect(await screen.findByText('Coming soon.')).toBeInTheDocument();
-    expect(loggedSets()).toEqual(['Set 1 85 × 8']);
-    // Chạm lần nữa thì sửa set như thường (dải PR còn đè dải "Edit set" tới hết 2,4 giây).
-    await user.click(screen.getByRole('button', { name: /^Set 1/ }));
+    await waitFor(() =>
+      expect(app.router.state.location.pathname).toBe(
+        `/history/exercises/${BENCH.id}`,
+      ),
+    );
+    expect(app.router.state.location.search).toBe('?load=total');
     expect(
-      await screen.findByRole('button', { name: 'Save set 1' }),
+      await screen.findByRole('heading', {
+        name: 'Barbell Bench Press - Medium Grip',
+      }),
     ).toBeInTheDocument();
   });
 

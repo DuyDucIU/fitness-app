@@ -15,6 +15,9 @@ import {
   MeResponseSchema,
   type ProgressResponse,
   ProgressResponseSchema,
+  type RecordsQuery,
+  type RecordsResponse,
+  RecordsResponseSchema,
   type CreateRoutineDayRequest,
   type CreateRoutineRequest,
   type Routine,
@@ -155,6 +158,18 @@ export const api = {
     request('/progress', (d) => ProgressResponseSchema.parse(d), {
       auth: true,
     }),
+  /** PR chuẩn trên server (UC20 bước 3), cần mạng; lọc theo bài và loại nếu có. */
+  records: (query: RecordsQuery = {}): Promise<RecordsResponse> => {
+    const params = new URLSearchParams();
+    if (query.exerciseId) params.set('exerciseId', query.exerciseId);
+    if (query.type) params.set('type', query.type);
+    const qs = params.toString();
+    return request(
+      `/records${qs ? `?${qs}` : ''}`,
+      (d) => RecordsResponseSchema.parse(d),
+      { auth: true },
+    );
+  },
   catalog: (): Promise<CatalogResponse> =>
     request('/catalog', (d) => CatalogResponseSchema.parse(d), { auth: true }),
   syncPush: (events: SyncEvent[]): Promise<SyncPushResponse> =>

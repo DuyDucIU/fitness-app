@@ -376,38 +376,40 @@ describe('lịch sử buổi tập', () => {
     );
   });
 
-  it('tính năng chưa có (tab PR, bộ lọc, lịch sử bài) báo Coming soon', async () => {
+  it('tab PRs và tên bài trong chi tiết buổi mở màn PR; bài mở đúng cách ghi tạ', async () => {
     const user = userEvent.setup();
     const w = serverWorkout('2026-11-19T10:00:00.000Z', [
       { exerciseId: BENCH.id, sets: [[80, 8]] },
     ]);
-    await openApp('/history', {
+    const app = await openApp('/history', {
       ...signedInAn,
       pullChanges: fakePullServer(w.changes).pullChanges,
     });
     await waitFor(() => expect(historyRows()).toHaveLength(1));
-    expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
 
-    for (const name of ['Exercise', '4 weeks', '3 months']) {
-      await user.click(screen.getByRole('button', { name }));
-      expect(await screen.findByText('Coming soon.')).toBeInTheDocument();
-    }
     await user.click(screen.getByRole('tab', { name: 'PRs' }));
-    expect(screen.getByRole('tab', { name: 'Workouts' })).toHaveAttribute(
+    await waitFor(() =>
+      expect(app.router.state.location.pathname).toBe('/history/prs'),
+    );
+    expect(screen.getByRole('tab', { name: 'PRs' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
 
+    await user.click(screen.getByRole('tab', { name: 'Workouts' }));
+    await waitFor(() => expect(historyRows()).toHaveLength(1));
     await user.click(historyRows()[0]);
     await user.click(
       await screen.findByRole('button', {
         name: /Barbell Bench Press - Medium Grip/,
       }),
     );
-    expect(await screen.findByText('Coming soon.')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(app.router.state.location.pathname).toBe(
+        `/history/exercises/${BENCH.id}`,
+      ),
+    );
+    expect(app.router.state.location.search).toBe('?load=total');
   });
 });
 

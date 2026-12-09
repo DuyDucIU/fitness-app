@@ -1,6 +1,6 @@
 import { hasWeightSettings, type Metric } from '@fitness/engine';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 
 import {
   equipmentLabel,
@@ -21,6 +21,7 @@ import { getLocale } from '@/lib/i18n';
 import { m } from '@/paraglide/messages.js';
 import { pastSetTexts } from '@/workout/display';
 import { ExerciseSettingsFields } from '@/workout/exercise-settings-fields';
+import { historyExercisePath } from '@/workout/history-paths';
 import { findLastTime } from '@/workout/last-time';
 import { useExerciseSettings } from '@/workout/session';
 
@@ -52,8 +53,6 @@ export function ExerciseDetailPage() {
   const lastTime = useLiveQuery(() => findLastTime(exerciseId), [exerciseId]);
   // #19
   const editAlias = useComingSoon();
-  // #33
-  const openHistory = useComingSoon();
 
   if (exercise === undefined) return null;
   if (exercise === null) {
@@ -171,7 +170,7 @@ export function ExerciseDetailPage() {
       <Block>
         {lastTime ? (
           <Row asChild>
-            <button type="button" onClick={openHistory}>
+            <Link to={historyExercisePath(exerciseId, lastTime.loadInput)}>
               <RowTitle sub={m.exercise_last_hint()}>
                 {m.log_last_time({
                   date: formatShortDate(new Date(lastTime.startedAt)),
@@ -180,7 +179,7 @@ export function ExerciseDetailPage() {
               <RowValue>
                 {pastSetTexts(kind, lastTime.sets).join(' · ')}
               </RowValue>
-            </button>
+            </Link>
           </Row>
         ) : (
           <Row>

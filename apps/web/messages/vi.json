@@ -767,5 +767,49 @@
   "log_add_first_exercise": "Thêm bài đầu tiên",
   "log_freestyle_band": "Buổi tập tự do",
   "log_no_history": "Chưa có lịch sử",
-  "log_no_history_hint": "Bài mới. Set đầu cứ tập theo cảm giác, lần sau app sẽ nhớ."
+  "log_no_history_hint": "Bài mới. Set đầu cứ tập theo cảm giác, lần sau app sẽ nhớ.",
+  "history_filter_clear": "Bỏ lọc theo bài",
+  "history_filter_picker_title": "Buổi tập có…",
+  "history_filter_picker_search": "Tìm bài tập",
+  "history_filter_picker_placeholder": "Tên bài hoặc tên gọi khác",
+  "history_filter_picker_empty": "Bạn chưa tập bài nào tên “{query}”.",
+  "history_filter_picker_none": "Kết thúc một buổi tập, các bài bạn đã ghi sẽ hiện ở đây.",
+  "history_filtered_empty": "Không có buổi tập nào trong khoảng này.",
+  "history_filtered_empty_exercise": "Không có buổi tập nào có {name} trong khoảng này.",
+  "history_show_all_time": "Xem mọi thời gian",
+  "history_pr_count": "{count} PR",
+  "prs_note": "Kỷ lục mới nhất của từng bài. Chỉ so các set ghi cùng một cách.",
+  "prs_list_label": "Kỷ lục cá nhân",
+  "prs_empty_title": "Chưa có kỷ lục nào",
+  "prs_empty_body": "Set đầu tiên đặt mốc. Kỷ lục bắt đầu từ buổi thứ hai của một bài.",
+  "prs_offline_title": "Cần có mạng để xem kỷ lục",
+  "prs_offline_body": "Kỷ lục được tính trên máy chủ từ các buổi tập đã đồng bộ. Có mạng lại là kỷ lục tự hiện.",
+  "prs_error_title": "Không tải được kỷ lục",
+  "record_type_e1rm": "1RM ước tính",
+  "record_type_weight_at_reps": "Nặng nhất theo số rep",
+  "record_type_max_reps": "Nhiều rep nhất",
+  "record_type_session_volume": "Volume buổi cao nhất",
+  "record_kg": "{value} kg",
+  "exhist_e1rm_title": "{unit} 1RM ước tính",
+  "exhist_e1rm_sub": "Từ set tốt nhất lần trước. Epley: tạ × (1 + rep ÷ 30).",
+  "exhist_chart_title": "1RM ước tính của {name}",
+  "exhist_load_label": "Cách ghi tạ",
+  "exhist_load_note": "Bạn đã ghi bài này theo nhiều cách. Mỗi cách có biểu đồ và kỷ lục riêng.",
+  "exhist_records": "Kỷ lục",
+  "exhist_sessions": "Mọi buổi tập",
+  "exhist_sessions_empty": "Chưa có buổi tập nào đã kết thúc có bài này.",
+  "exhist_settings": "Cài đặt bài tập",
+  "exhist_offline_title": "Cần có mạng để xem kỷ lục",
+  "exhist_offline_body": "Biểu đồ và kỷ lục được tính trên máy chủ. Có mạng lại là chúng tự hiện.",
+  "exhist_no_records_title": "Chưa có kỷ lục nào",
+  "exhist_no_records_body": "Set đầu tiên đặt mốc.",
+  "history_filter_workouts": [
+    {
+      "declarations": ["input count", "local countPlural = count: plural"],
+      "selectors": ["countPlural"],
+      "match": {
+        "countPlural=other": "{count} buổi tập"
+      }
+    }
+  ]
 }

@@ -261,15 +261,24 @@ describe('Progress › Training (UC19)', () => {
     ).toBeInTheDocument();
   });
 
-  it('"All records" chưa có (#33): báo Coming soon', async () => {
+  it('"All records" mở lịch sử và PR của bài đang chọn, đúng cách ghi tạ', async () => {
     const user = userEvent.setup();
-    await openProgress(async () => sampleProgress());
+    const app = await openProgress(async () => sampleProgress());
+    await user.selectOptions(
+      await screen.findByRole('combobox', { name: 'Exercise' }),
+      'Dumbbell Bench Press · total',
+    );
     await user.click(
-      await screen.findByRole('button', {
-        name: 'All Barbell Bench Press - Medium Grip records',
+      screen.getByRole('link', {
+        name: 'All Dumbbell Bench Press records',
       }),
     );
-    expect(await screen.findByText('Coming soon.')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(app.router.state.location.pathname).toBe(
+        `/history/exercises/${DUMBBELL_BENCH.id}`,
+      ),
+    );
+    expect(app.router.state.location.search).toBe('?load=total');
   });
 });
 

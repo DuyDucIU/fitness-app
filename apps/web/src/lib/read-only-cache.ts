@@ -37,7 +37,8 @@ export function createReadOnlyCache<T>(deps: {
   const { db, auth } = deps;
 
   /** Lần làm mới đang chạy, theo chủ máy lúc bắt đầu. */
-  let inflight: { ownerId: string; again: boolean; done: Promise<void> } | undefined;
+  let inflight:
+    { ownerId: string; again: boolean; done: Promise<void> } | undefined;
 
   /**
    * Thay cache trong cùng transaction với việc đọc chủ máy: dữ liệu về muộn sau khi đăng
@@ -46,8 +47,7 @@ export function createReadOnlyCache<T>(deps: {
   async function store(owner: AuthUser, data: T) {
     await db.transaction('rw', [db.meta, ...deps.tables], async () => {
       const current = (await db.meta.get(OWNER_KEY))?.value as
-        | AuthUser
-        | undefined;
+        AuthUser | undefined;
       if (current?.id !== owner.id) return;
       await deps.replace(data);
     });

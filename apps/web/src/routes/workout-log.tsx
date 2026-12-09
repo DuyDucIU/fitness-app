@@ -49,7 +49,6 @@ import {
 import { Menu, MenuItem } from '@/components/menu';
 import { SyncPill } from '@/components/sync-pill';
 import { useToast } from '@/components/toast-context';
-import { useComingSoon } from '@/hooks/use-coming-soon';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -99,6 +98,7 @@ import {
   setValuesOf,
 } from '@/workout/display';
 import { ExerciseSettingsFields } from '@/workout/exercise-settings-fields';
+import { historyExercisePath } from '@/workout/history-paths';
 import { SessionSheet } from '@/workout/session-sheet';
 import { unlockRestAlarm } from '@/workout/rest-alarm';
 import { backOffText, hintText, tipText } from '@/workout/suggestion-text';
@@ -192,9 +192,9 @@ function WorkoutLog({
   const [restById, setRestById] = React.useState<Record<string, number>>({});
   const restOf = (item: OpenExercise) =>
     restById[item.row.id] ?? restSecondsFor(item.target?.restSeconds ?? null);
-  // Chạm hàng PR mở màn PR của bài (UC17 bước 3).
-  // #33
-  const openRecords = useComingSoon();
+  // Chạm hàng PR mở màn lịch sử và PR của bài (UC17 bước 3, UC20).
+  const openRecords = (item: OpenExercise) =>
+    void navigate(historyExercisePath(item.row.exerciseId, item.row.loadInput));
   /** Set có PR mà user đã chạm: hàng trở lại ✓, chạm lần nữa là sửa set (prototype › prSeen). */
   const [seenRecords, setSeenRecords] = React.useState<ReadonlySet<string>>(
     () => new Set(),
@@ -659,7 +659,7 @@ function WorkoutLog({
                               setSeenRecords((seen) =>
                                 new Set(seen).add(set.id),
                               );
-                              openRecords();
+                              openRecords(current);
                             } else setEditingId(set ? set.id : null);
                           }}
                         >
