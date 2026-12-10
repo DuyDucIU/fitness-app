@@ -10,3 +10,4 @@ export * from './routine';
 export * from './progress';
 export * from './body-metric';
 export * from './records';
+export * from './program';

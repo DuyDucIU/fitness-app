@@ -124,6 +124,52 @@ export class RoutinesService {
     });
   }
 
+  /**
+   * Chép program thành routine mới (UC24): `source = 'program'`, `program_id` là id trong
+   * YAML, đặt làm routine đang dùng. Routine độc lập với program từ đây: sửa routine không
+   * đụng program, program đổi không đổi routine đã chép.
+   */
+  async createFromProgram(
+    auth: AuthContext,
+    input: {
+      programId: string;
+      name: string;
+      days: { name: string; exercises: AddRoutineExerciseRequest[] }[];
+    },
+  ): Promise<Routine> {
+    const userId = await this.users.ensureUserId(auth);
+    return this.write(async (tx) => {
+      await this.assertVisible(
+        tx,
+        userId,
+        input.days.flatMap((d) => d.exercises.map((e) => e.exerciseId)),
+      );
+      await this.deactivateAll(tx, userId);
+      const routine = await tx.routine.create({
+        data: {
+          userId,
+          name: input.name,
+          source: 'program',
+          programId: input.programId,
+          isActive: true,
+          days: {
+            create: input.days.map((day, position) => ({
+              name: day.name,
+              position,
+              exercises: {
+                create: day.exercises.map((e, i) => ({
+                  ...exerciseData(e),
+                  position: i,
+                })),
+              },
+            })),
+          },
+        },
+      });
+      return routine.id;
+    });
+  }
+
   async update(
     auth: AuthContext,
     routineId: string,

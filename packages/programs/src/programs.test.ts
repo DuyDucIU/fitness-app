@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseProgram } from './schema';
+import { loadPrograms, parseProgram } from './index';
 
 const dataDir = join(process.cwd(), 'data');
 const files = readdirSync(dataDir).filter((f) => f.endsWith('.yaml'));
@@ -14,6 +14,13 @@ describe('chương trình mẫu', () => {
   it.each(files)('%s hợp lệ theo schema', (file) => {
     const program = parseProgram(readFileSync(join(dataDir, file), 'utf8'));
     expect(program.days.length).toBeGreaterThan(0);
+  });
+
+  it('loadPrograms đọc mọi file trong data, id không trùng và khớp tên file', () => {
+    const programs = loadPrograms();
+    expect(programs.map((p) => p.id).sort()).toEqual(
+      files.map((f) => f.replace(/.yaml$/, '')).sort(),
+    );
   });
 
   it('từ chối repMin > repMax', () => {

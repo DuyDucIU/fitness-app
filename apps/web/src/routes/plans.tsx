@@ -8,10 +8,10 @@ import type {
 import * as React from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router';
 
-import { exerciseNames } from '@/catalog/display';
-import { equipmentLabel } from '@/catalog/display';
+import { equipmentLabel, exerciseNames } from '@/catalog/display';
 import { ExercisePicker } from '@/catalog/exercise-search';
 import { useCatalog } from '@/catalog/use-catalog';
+import { useExerciseLookup } from '@/catalog/use-exercise-lookup';
 import { AppShell, Foot, SectionHeading, TopBar } from '@/components/app-shell';
 import { Banner } from '@/components/banner';
 import { Bib, BibBand, BibPerf, BibStub } from '@/components/bib';
@@ -31,7 +31,6 @@ import {
 import { ReorderHint } from '@/components/reorder-hint';
 import { useSortable } from '@/components/sortable';
 import { SyncPill } from '@/components/sync-pill';
-import { useComingSoon } from '@/hooks/use-coming-soon';
 import { Note, OrderNo } from '@/components/text';
 import { useToast } from '@/components/toast-context';
 import { Button } from '@/components/ui/button';
@@ -79,20 +78,12 @@ const routinePath = (id: string) => `/plans/${id}`;
 const dayPath = (routineId: string, dayId: string) =>
   `/plans/${routineId}/days/${dayId}`;
 
-/** Tên bài theo ngôn ngữ UI; bài không còn trong catalog trên máy thì để trống. */
-function useExerciseLookup() {
-  const catalog = useCatalog();
-  return React.useMemo(() => {
-    const byId = new Map((catalog ?? []).map((e) => [e.id, e]));
-    const locale = getLocale();
-    return {
-      get: (id: string) => byId.get(id),
-      name: (id: string) => {
-        const exercise = byId.get(id);
-        return exercise ? exerciseNames(exercise, locale).name : '…';
-      },
-    };
-  }, [catalog]);
+/** Dòng phụ của routine trong danh sách: số ngày, kèm ghi chú nếu chép từ program. */
+function routineSub(routine: Routine): string {
+  const days = m.plans_routine_days({ count: routine.days.length });
+  return routine.source === 'program'
+    ? m.plans_routine_days_from_program({ days })
+    : days;
 }
 
 const libraryRow = (count: number | undefined) => (
@@ -115,8 +106,8 @@ const libraryRow = (count: number | undefined) => (
 /**
  * Tab Plans (prototypes/plans › Plans root): routine đang dùng nổi bật trên tấm số áo kèm
  * các ngày tập (mỗi ngày bắt đầu được ngay khi không có buổi dở, UC06) và cuống "Next up"
- * theo buổi gần nhất, các routine khác, nút tạo routine, rồi thư viện bài tập. "Browse
- * programs" thuộc #16, tới lúc đó báo "Coming soon".
+ * theo buổi gần nhất, các routine khác, nút tạo routine và xem program (UC24), rồi thư viện
+ * bài tập.
  */
 export function PlansPage() {
   const routines = useRoutines();
@@ -124,7 +115,6 @@ export function PlansPage() {
   const { start, starting } = useStartWorkout();
   // Đang có buổi dở thì không bắt đầu ngày khác; tiếp tục bằng thanh Resume.
   const workoutOpen = !!useOpenSession();
-  const comingSoon = useComingSoon();
   const exercises = useExerciseLookup();
   // Đếm như danh sách trong thư viện: không tính bài đã lưu trữ.
   const count = useCatalog()?.filter((e) => !e.isArchived).length;
@@ -146,9 +136,8 @@ export function PlansPage() {
                     {m.plans_write_routine()}
                   </Link>
                 </Button>
-                {/* #16 */}
-                <Button variant="line" onClick={comingSoon}>
-                  {m.plans_browse_programs()}
+                <Button asChild variant="line">
+                  <Link to="/plans/programs">{m.plans_browse_programs()}</Link>
                 </Button>
               </div>
             }
@@ -236,11 +225,7 @@ export function PlansPage() {
             {others.map((r) => (
               <Row key={r.id} asChild>
                 <Link to={routinePath(r.id)}>
-                  <RowTitle
-                    sub={m.plans_routine_days({ count: r.days.length })}
-                  >
-                    {r.name}
-                  </RowTitle>
+                  <RowTitle sub={routineSub(r)}>{r.name}</RowTitle>
                   <RowEnd chevron />
                 </Link>
               </Row>
@@ -255,9 +240,8 @@ export function PlansPage() {
             {m.plans_new_routine()}
           </Link>
         </Button>
-        {/* #16 */}
-        <Button variant="line" onClick={comingSoon}>
-          {m.plans_browse_programs()}
+        <Button asChild variant="line">
+          <Link to="/plans/programs">{m.plans_browse_programs()}</Link>
         </Button>
       </div>
       {libraryRow(count)}

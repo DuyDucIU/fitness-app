@@ -855,5 +855,57 @@
         "countPlural=other": "{count} workouts"
       }
     }
-  ]
+  ],
+  "programs_title": "Programs",
+  "programs_intro": "Programs are a starting point. Copy one and it becomes your routine: change any day, exercise or number.",
+  "programs_per_week": "{count}×/WK",
+  "programs_workouts": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "workout",
+        "countPlural=other": "workouts"
+      }
+    }
+  ],
+  "programs_workouts_ab": "workouts, A/B",
+  "programs_exercises": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "exercise",
+        "countPlural=other": "exercises"
+      }
+    }
+  ],
+  "programs_level_beginner": "Beginner",
+  "programs_level_experienced": "Experienced",
+  "programs_equipment_gym": "Gym",
+  "programs_equipment_home": "Home",
+  "programs_level_equipment": "{level} · {equipment}",
+  "programs_detail_sub": "{level} · {perWeek} days a week · {equipment}",
+  "programs_see_days": "See the days",
+  "programs_starting_weights": "Starting weights",
+  "programs_no_weights": "This program has none. Log your first set of each exercise by feel; after that the app remembers.",
+  "programs_some_weights": "Exercises with a starting weight show it next to their sets. For the rest, log your first set by feel.",
+  "programs_weight_suffix": "{weight} kg",
+  "programs_draft_note": "Draft program, pending the founder’s review.",
+  "programs_use": "Use this program",
+  "programs_copied": "Copied. It’s yours now; edit anything, the original stays as it was.",
+  "programs_error_title": "Programs didn’t load",
+  "programs_error_body": "They come from the server the first time. Check your connection and try again.",
+  "programs_write_own": "Write my own instead",
+  "plans_routine_days_from_program": "{days} · from a program"
 }
