@@ -1,3 +1,4 @@
+import type { WorkoutSession } from '@fitness/contract';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
@@ -16,6 +17,7 @@ import { db } from '@/db/db';
 import { openApp } from '@/test/open-app';
 import { openExercisePicker } from '@/test/open-picker';
 import { seedPastWorkout } from '@/test/past-workout';
+import { finishSession } from '@/workout/session';
 
 const signedInAn = {
   stored: { kind: 'session', user: AN },
@@ -346,7 +348,9 @@ describe('tập tự do ghi trên máy', () => {
     );
 
     expect(
-      await screen.findByText('Workout finished. Saved on this device for sync.'),
+      await screen.findByText(
+        'Workout finished. Saved on this device for sync.',
+      ),
     ).toBeInTheDocument();
     // "Back to home" trên trang tóm tắt mới về Today.
     await user.click(
@@ -358,6 +362,9 @@ describe('tập tự do ghi trên máy', () => {
     expect(
       screen.queryByRole('link', { name: /Workout in progress/ }),
     ).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Workout finished. Saved on this device for sync.'),
+    ).toBeInTheDocument();
     const last = (await db.outbox.orderBy('seq').last())!;
     expect(last.entity).toBe('workout_sessions');
     expect(last.payload).toMatchObject({ endedAt: expect.any(String) });
@@ -368,6 +375,11 @@ describe('tập tự do ghi trên máy', () => {
     const user = userEvent.setup();
     await openApp('/', { ...signedInAn, pushEvents: async () => ({}) });
     await startFreestyle(user);
+    await addExercise(user, 'bench', /Barbell Bench Press - Medium Grip/);
+    await type(user, 'Weight (total)', '60');
+    await type(user, 'Reps', '10');
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }));
+    await screen.findByRole('button', { name: 'Log set 2' });
 
     await user.click(screen.getByRole('button', { name: 'Finish' }));
     const dialog = await screen.findByRole('dialog', {
@@ -384,6 +396,102 @@ describe('tập tự do ghi trên máy', () => {
     await waitFor(async () => {
       expect(await db.outbox.count()).toBe(0);
     });
+  });
+
+  it('không hoàn tất buổi chưa ghi hiệp nào, kể cả khi gọi trực tiếp', async () => {
+    const user = userEvent.setup();
+    await openApp('/', signedInAn);
+    await startFreestyle(user);
+    const session = (await db.workoutSessions.toArray())[0]!;
+    const queued = await db.outbox.count();
+
+    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Finish workout?',
+    });
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      'Log at least one set before finishing the workout.',
+    );
+    expect(
+      within(dialog).getByRole('button', { name: 'Finish workout' }),
+    ).toBeDisabled();
+    await expect(finishSession(session.id)).resolves.toBe('empty');
+    expect((await db.workoutSessions.get(session.id))?.endedAt).toBeNull();
+    expect(await db.outbox.count()).toBe(queued);
+  });
+
+  it('lỗi ghi hiệp giữ bản nháp và thử lại chỉ lưu một hiệp', async () => {
+    const user = userEvent.setup();
+    await openApp('/', signedInAn);
+    await startFreestyle(user);
+    await addExercise(user, 'bench', /Barbell Bench Press - Medium Grip/);
+    await type(user, 'Weight (total)', '42.5');
+    await type(user, 'Reps', '10');
+    vi.spyOn(db.outbox, 'add').mockRejectedValueOnce(
+      new Error('Storage error'),
+    );
+
+    const log = screen.getByRole('button', { name: 'Log set 1' });
+    await user.click(log);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Couldn’t save the set. Your input is still here. Try again.',
+    );
+    expect(screen.getByRole('textbox', { name: 'Weight (total)' })).toHaveValue(
+      '42.5',
+    );
+    expect(screen.getByRole('textbox', { name: 'Reps' })).toHaveValue('10');
+    expect(await db.setLogs.count()).toBe(0);
+
+    await user.click(log);
+    await screen.findByRole('button', { name: 'Log set 2' });
+    expect(await db.setLogs.toArray()).toEqual([
+      expect.objectContaining({ weightValue: 42.5, reps: 10 }),
+    ]);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('lỗi Finish giữ buổi đang tập và bấm thử lại hai lần chỉ hoàn tất một lần', async () => {
+    const user = userEvent.setup();
+    await openApp('/', signedInAn);
+    await startFreestyle(user);
+    await addExercise(user, 'bench', /Barbell Bench Press - Medium Grip/);
+    await type(user, 'Weight (total)', '60');
+    await type(user, 'Reps', '10');
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }));
+    await screen.findByRole('button', { name: 'Log set 2' });
+
+    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Finish workout?',
+    });
+    vi.spyOn(db.outbox, 'add').mockRejectedValueOnce(
+      new Error('Storage error'),
+    );
+    const confirm = within(dialog).getByRole('button', {
+      name: 'Finish workout',
+    });
+    await user.click(confirm);
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Couldn’t finish the workout. Your logged sets are still saved. Try again.',
+    );
+    expect(await db.workoutSessions.toArray()).toEqual([
+      expect.objectContaining({ endedAt: null }),
+    ]);
+    expect(await db.setLogs.count()).toBe(1);
+
+    await user.dblClick(confirm);
+    await screen.findByRole('button', { name: 'Back to home' });
+    expect(await db.workoutSessions.toArray()).toEqual([
+      expect.objectContaining({ endedAt: expect.any(String) }),
+    ]);
+    expect(await db.setLogs.count()).toBe(1);
+    expect(
+      (await db.outbox.toArray()).filter(
+        (event) =>
+          event.entity === 'workout_sessions' &&
+          (event.payload as WorkoutSession).endedAt,
+      ),
+    ).toHaveLength(1);
   });
 
   it('không có buổi đang mở: vào thẳng màn ghi buổi thì về Today', async () => {
@@ -771,6 +879,12 @@ describe('giữ màn hình sáng', () => {
     visibility.mockReturnValue('visible');
     document.dispatchEvent(new Event('visibilitychange'));
     await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+
+    await addExercise(user, 'bench', /Barbell Bench Press - Medium Grip/);
+    await type(user, 'Weight (total)', '60');
+    await type(user, 'Reps', '10');
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }));
+    await screen.findByRole('button', { name: 'Log set 2' });
 
     await user.click(screen.getByRole('button', { name: 'Finish' }));
     const dialog = await screen.findByRole('dialog', {

@@ -845,18 +845,36 @@ export function removeExercise(sessionExerciseId: string): Promise<void> {
  * Kết thúc buổi (UC10 bước 1): ghi `endedAt`, kể cả khi đang offline. Gợi ý (trước buổi hay
  * back-off) chưa được trả lời thì hết hạn (`expired`).
  */
-export function finishSession(sessionId: string): Promise<void> {
+export function finishSession(
+  sessionId: string,
+): Promise<'finished' | 'empty' | 'closed'> {
   return db.transaction(
     'rw',
-    [db.workoutSessions, db.outbox, db.suggestions],
+    [
+      db.workoutSessions,
+      db.sessionExercises,
+      db.setLogs,
+      db.outbox,
+      db.suggestions,
+    ],
     async () => {
       const row = await db.workoutSessions.get(sessionId);
-      if (!row || row.endedAt) return;
+      if (!row || row.endedAt || row.deletedAt) return 'closed';
+
+      const exercises = await liveRows(sessionId);
+      const loggedSet = await db.setLogs
+        .where('sessionExerciseId')
+        .anyOf(exercises.map((exercise) => exercise.id))
+        .filter((set) => set.deletedAt === null)
+        .first();
+      if (!loggedSet) return 'empty';
+
       await closePending('expired');
       await put(db.workoutSessions, 'workout_sessions', {
         ...row,
         endedAt: now(),
       });
+      return 'finished';
     },
   );
 }

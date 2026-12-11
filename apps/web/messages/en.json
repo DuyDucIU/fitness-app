@@ -230,6 +230,9 @@
     }
   ],
   "log_finish_confirm": "Finish workout",
+  "log_finish_empty": "Log at least one set before finishing the workout.",
+  "log_finish_save_failed": "Couldn’t finish the workout. Your logged sets are still saved. Try again.",
+  "log_set_save_failed": "Couldn’t save the set. Your input is still here. Try again.",
   "log_keep_going": "Keep going",
   "log_finished": "Workout finished.",
   "log_finished_offline": "Workout finished. Saved on this device for sync.",

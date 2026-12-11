@@ -223,6 +223,9 @@
     }
   ],
   "log_finish_confirm": "Kết thúc buổi",
+  "log_finish_empty": "Ghi ít nhất một hiệp trước khi kết thúc buổi tập.",
+  "log_finish_save_failed": "Chưa thể kết thúc buổi tập. Các hiệp đã ghi vẫn được lưu. Hãy thử lại.",
+  "log_set_save_failed": "Chưa thể lưu hiệp. Số liệu vừa nhập vẫn còn. Hãy thử lại.",
   "log_keep_going": "Tập tiếp",
   "log_finished": "Đã kết thúc buổi tập.",
   "log_finished_offline": "Đã kết thúc buổi tập. Buổi tập đã lưu trên thiết bị và đang chờ đồng bộ.",
