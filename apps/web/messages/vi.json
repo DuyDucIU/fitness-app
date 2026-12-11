@@ -224,6 +224,8 @@
   ],
   "log_finish_confirm": "Kết thúc buổi",
   "log_keep_going": "Tập tiếp",
+  "log_finished": "Đã kết thúc buổi tập.",
+  "log_finished_offline": "Đã kết thúc buổi tập. Buổi tập đã lưu trên thiết bị và đang chờ đồng bộ.",
   "log_set_progress": "Set {n}/{total}",
   "log_edit_set_name": "Sửa set {n} · {name}",
   "log_done_name": "{name} · xong",

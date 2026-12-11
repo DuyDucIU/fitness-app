@@ -231,6 +231,8 @@
   ],
   "log_finish_confirm": "Finish workout",
   "log_keep_going": "Keep going",
+  "log_finished": "Workout finished.",
+  "log_finished_offline": "Workout finished. Saved on this device for sync.",
   "log_set_progress": "Set {n}/{total}",
   "log_edit_set_name": "Edit set {n} · {name}",
   "log_done_name": "{name} · done",

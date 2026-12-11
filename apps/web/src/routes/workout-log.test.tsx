@@ -345,7 +345,10 @@ describe('tập tự do ghi trên máy', () => {
       within(dialog).getByRole('button', { name: 'Finish workout' }),
     );
 
-    // Trang tóm tắt thay cho toast; "Back to home" mới về Today.
+    expect(
+      await screen.findByText('Workout finished. Saved on this device for sync.'),
+    ).toBeInTheDocument();
+    // "Back to home" trên trang tóm tắt mới về Today.
     await user.click(
       await screen.findByRole('button', { name: 'Back to home' }),
     );
@@ -358,6 +361,29 @@ describe('tập tự do ghi trên máy', () => {
     const last = (await db.outbox.orderBy('seq').last())!;
     expect(last.entity).toBe('workout_sessions');
     expect(last.payload).toMatchObject({ endedAt: expect.any(String) });
+  });
+
+  it('kết thúc khi online: thông báo hoàn tất và đồng bộ buổi tập', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    const user = userEvent.setup();
+    await openApp('/', { ...signedInAn, pushEvents: async () => ({}) });
+    await startFreestyle(user);
+
+    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Finish workout?',
+    });
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Finish workout' }),
+    );
+
+    expect(await screen.findByText('Workout finished.')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Back to home' }),
+    ).toBeInTheDocument();
+    await waitFor(async () => {
+      expect(await db.outbox.count()).toBe(0);
+    });
   });
 
   it('không có buổi đang mở: vào thẳng màn ghi buổi thì về Today', async () => {

@@ -422,6 +422,7 @@ function WorkoutLog({
     onFinishing();
     await finishSession(session.id);
     rest.skip();
+    toast.show(navigator.onLine ? m.log_finished() : m.log_finished_offline());
     await navigate(summaryPath(session.id), { replace: true });
   }
 
