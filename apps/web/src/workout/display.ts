@@ -34,15 +34,27 @@ export function draftFrom(set: SetLog | undefined): SetDraft {
   return { weight: set?.weightValue ?? null, reps: set?.reps ?? null };
 }
 
+export function setWeightError(weight: number | null): string | null {
+  if (weight === null || !Number.isFinite(weight))
+    return m.log_weight_required();
+  return weight < 0 ? m.log_weight_nonnegative() : null;
+}
+
+export function setRepsError(reps: number | null): string | null {
+  if (reps === null || !Number.isFinite(reps)) return m.log_reps_required();
+  if (reps <= 0) return m.log_reps_positive();
+  return Number.isInteger(reps) ? null : m.log_reps_integer();
+}
+
 /**
  * Số ghi được của một bản nháp, `null` khi chưa hợp lệ: reps nguyên lớn hơn 0, tạ từ 0
  * trở lên (bài chỉ reps thì bỏ tạ). Dùng chung cho ghi set và sửa set của buổi cũ.
  */
 export function setValuesOf(kind: LogKind, draft: SetDraft): SetValues | null {
   const { weight, reps } = draft;
-  if (reps === null || !Number.isInteger(reps) || reps <= 0) return null;
+  if (reps === null || setRepsError(reps)) return null;
   if (kind === 'reps') return { weight: null, reps };
-  return weight !== null && weight >= 0 ? { weight, reps } : null;
+  return setWeightError(weight) ? null : { weight, reps };
 }
 
 export function exerciseName(item: WorkoutExercise): string {

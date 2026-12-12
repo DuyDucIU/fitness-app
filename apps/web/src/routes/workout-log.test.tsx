@@ -450,6 +450,53 @@ describe('tập tự do ghi trên máy', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('đánh dấu riêng ô tạ và reps không hợp lệ và cho lưu tạ thập phân', async () => {
+    const user = userEvent.setup();
+    await openApp('/', signedInAn);
+    await startFreestyle(user);
+    await addExercise(user, 'bench', /Barbell Bench Press - Medium Grip/);
+    const weight = screen.getByRole('textbox', { name: 'Weight (total)' });
+    const reps = screen.getByRole('textbox', { name: 'Reps' });
+    const log = screen.getByRole('button', { name: 'Log set 1' });
+    expect(weight).not.toHaveAttribute('aria-invalid');
+    expect(reps).not.toHaveAttribute('aria-invalid');
+
+    await user.click(weight);
+    await user.tab();
+    expect(weight).toHaveAttribute('aria-invalid', 'true');
+    expect(weight).toHaveAccessibleDescription('Enter a weight.');
+    await type(user, 'Weight (total)', '-5');
+    expect(weight).toHaveAccessibleDescription('Use zero or more.');
+    expect(log).toBeDisabled();
+    await type(user, 'Weight (total)', '42.5');
+    expect(weight).not.toHaveAttribute('aria-invalid');
+
+    await user.click(reps);
+    await user.tab();
+    expect(reps).toHaveAccessibleDescription('Enter reps.');
+    for (const [value, message] of [
+      ['0', 'Use at least one rep.'],
+      ['-1', 'Use at least one rep.'],
+      ['2.5', 'Use a whole number.'],
+    ]) {
+      await type(user, 'Reps', value);
+      expect(reps).toHaveAttribute('aria-invalid', 'true');
+      expect(reps).toHaveAccessibleDescription(message);
+      expect(log).toBeDisabled();
+    }
+    await user.tab();
+    expect(reps).toHaveValue('2.5');
+    expect(await db.setLogs.count()).toBe(0);
+
+    await type(user, 'Reps', '10');
+    expect(reps).not.toHaveAttribute('aria-invalid');
+    await user.click(log);
+    await screen.findByRole('button', { name: 'Log set 2' });
+    expect(await db.setLogs.toArray()).toEqual([
+      expect.objectContaining({ weightValue: 42.5, reps: 10 }),
+    ]);
+  });
+
   it('lỗi Finish giữ buổi đang tập và bấm thử lại hai lần chỉ hoàn tất một lần', async () => {
     const user = userEvent.setup();
     await openApp('/', signedInAn);

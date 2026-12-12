@@ -32,9 +32,11 @@ import {
   NoticeBib,
   ProgressTabs,
 } from '@/progress/progress-parts';
+import { SavedWorkouts } from '@/progress/saved-workouts';
 import { useProgress } from '@/progress/use-progress';
 import { RootScreen } from '@/routes/root-screens';
 import { loadLabel } from '@/workout/display';
+import { useHistory } from '@/workout/history';
 import { historyExercisePath } from '@/workout/history-paths';
 
 /** Số tuần trước tuần đang xem dùng để tính trung bình (prototype progress). */
@@ -67,8 +69,18 @@ function muscleGroupName(group: MuscleGroup): string {
  */
 export function ProgressPage() {
   const { state, retry } = useProgress();
+  const saved = useHistory()?.workouts;
   return (
     <RootScreen title={m.nav_progress()} banner={<ProgressTabs />}>
+      {state.status === 'ready' && !isEmpty(state.data) && (
+        <Training data={state.data} />
+      )}
+      {!!saved?.length && <SavedWorkouts workouts={saved} />}
+      {state.status === 'offline' && saved?.length === 0 && (
+        <p className="rounded-md bg-tyvek p-4 text-label font-semibold">
+          {m.progress_no_saved_workouts()}
+        </p>
+      )}
       {state.status === 'offline' && (
         <NoticeBib
           title={m.progress_offline_title()}
@@ -94,25 +106,22 @@ export function ProgressPage() {
           </Button>
         </>
       )}
-      {state.status === 'ready' &&
-        (isEmpty(state.data) ? (
-          <NoticeBib
-            title={m.progress_empty_title()}
-            stat={0}
-            action={
-              <Button asChild variant="ink">
-                <Link to="/">
-                  <PlayIcon aria-hidden />
-                  {m.history_go_today()}
-                </Link>
-              </Button>
-            }
-          >
-            {m.progress_empty_body()}
-          </NoticeBib>
-        ) : (
-          <Training data={state.data} />
-        ))}
+      {state.status === 'ready' && isEmpty(state.data) && !saved?.length && (
+        <NoticeBib
+          title={m.progress_empty_title()}
+          stat={0}
+          action={
+            <Button asChild variant="ink">
+              <Link to="/">
+                <PlayIcon aria-hidden />
+                {m.history_go_today()}
+              </Link>
+            </Button>
+          }
+        >
+          {m.progress_empty_body()}
+        </NoticeBib>
+      )}
     </RootScreen>
   );
 }

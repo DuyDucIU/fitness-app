@@ -3,7 +3,7 @@ import {
   type MuscleGroup,
   type ProgressResponse,
 } from '@fitness/contract';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +12,12 @@ import { BENCH, CATALOG, DUMBBELL_BENCH, SQUAT } from '@/catalog/testing';
 import { db } from '@/db/db';
 import { ApiError } from '@/lib/errors';
 import { openApp } from '@/test/open-app';
+import {
+  addExercise,
+  finishSession,
+  logSet,
+  startFreestyle,
+} from '@/workout/session';
 
 beforeEach(async () => {
   await db.exercises.bulkPut(CATALOG.exercises);
@@ -282,7 +288,7 @@ describe('Progress › Training (UC19)', () => {
   });
 });
 
-describe('Progress cần mạng', () => {
+describe('Progress khi mất mạng', () => {
   it('offline: báo cần mạng; có mạng lại thì tải biểu đồ', async () => {
     let online = false;
     const fetchProgress = vi.fn(async () => {
@@ -291,7 +297,10 @@ describe('Progress cần mạng', () => {
     });
     const app = await openProgress(fetchProgress);
     expect(
-      await screen.findByText('Progress needs a connection'),
+      await screen.findByText('Charts need a connection'),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByText('No finished workouts on this device.'),
     ).toBeInTheDocument();
 
     online = true;
@@ -299,8 +308,49 @@ describe('Progress cần mạng', () => {
     window.dispatchEvent(new Event('online'));
     expect(await screen.findByText('This week')).toBeInTheDocument();
     await waitFor(() =>
-      expect(screen.queryByText('Progress needs a connection')).toBeNull(),
+      expect(screen.queryByText('Charts need a connection')).toBeNull(),
     );
+  });
+
+  it('hiện hiệp thực tế ngay khi hoàn tất offline và chỉ hiện một lần sau khi mở lại', async () => {
+    let online = false;
+    vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online);
+    const previous = await startFreestyle();
+    const previousBench = await addExercise(previous, BENCH);
+    await logSet(previousBench, { weight: 40, reps: 8 }, 0);
+    await finishSession(previous);
+    const current = await startFreestyle();
+    const currentBench = await addExercise(current, BENCH);
+    await logSet(currentBench, { weight: 45, reps: 10 }, 0);
+
+    const fetchProgress = async () => {
+      if (!online) throw new ApiError('network', 0);
+      return sampleProgress();
+    };
+    await openProgress(fetchProgress);
+    const saved = await screen.findByRole('region', { name: 'Saved workouts' });
+    expect(within(saved).getByText('40 kg × 8')).toBeInTheDocument();
+    expect(within(saved).queryByText('45 kg × 10')).toBeNull();
+
+    expect(await finishSession(current)).toBe('finished');
+    expect(await within(saved).findByText('45 kg × 10')).toBeInTheDocument();
+    expect(within(saved).getAllByRole('link')[0]).toHaveAttribute(
+      'href',
+      `/history/${current}`,
+    );
+    cleanup();
+    db.close();
+    await db.open();
+    await openProgress(fetchProgress);
+    expect(await screen.findByText('45 kg × 10')).toBeInTheDocument();
+
+    online = true;
+    window.dispatchEvent(new Event('online'));
+    await screen.findByText('This week');
+    expect(screen.getAllByText('45 kg × 10')).toHaveLength(1);
+    const reopened = screen.getByRole('region', { name: 'Saved workouts' });
+    await userEvent.setup().click(within(reopened).getAllByRole('link')[0]);
+    expect(await screen.findByText('45 × 10')).toBeInTheDocument();
   });
 
   it('buổi vừa xong còn trong outbox: đẩy lên xong thì tải lại biểu đồ', async () => {

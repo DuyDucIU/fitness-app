@@ -34,6 +34,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Field, NumberInput } from '@/components/field';
 import {
   AddRestIcon,
+  AlertIcon,
   CheckIcon,
   LinkIcon,
   MinusIcon,
@@ -95,8 +96,10 @@ import {
   pastSetTexts,
   recordTypeText,
   recordValueText,
+  setRepsError,
   setText,
   setValuesOf,
+  setWeightError,
 } from '@/workout/display';
 import { ExerciseSettingsFields } from '@/workout/exercise-settings-fields';
 import { historyExercisePath } from '@/workout/history-paths';
@@ -1069,6 +1072,40 @@ type BibMode =
   | { type: 'edit'; n: number }
   | { type: 'done'; total: number };
 
+function SetNumberInput({
+  error,
+  ...props
+}: React.ComponentProps<typeof NumberInput> & { error: string | null }) {
+  const [used, setUsed] = React.useState(false);
+  const errorId = React.useId();
+  const invalid = !!error && (used || props.value !== null);
+  return (
+    <div className="relative w-full" title={invalid ? error : undefined}>
+      <NumberInput
+        {...props}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? errorId : undefined}
+        onValueChange={(value) => {
+          setUsed(true);
+          props.onValueChange(value);
+        }}
+        onBlur={() => setUsed(true)}
+      />
+      {invalid && (
+        <>
+          <AlertIcon
+            className="pointer-events-none absolute top-1 right-1 size-4 text-danger"
+            aria-hidden
+          />
+          <span id={errorId} className="sr-only">
+            {error}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
 /**
  * Tấm số áo của bài hiện tại (prototypes/workout-log › .bib). Dải đầu: cam "TÊN BÀI ·
  * SET 3/4" khi ghi; viền mực "Edit set 2 · Tên bài" kèm nút xoá khi sửa; viền mực
@@ -1142,13 +1179,16 @@ function SetBib({
   );
 
   const big =
-    'h-20 w-full border-0 bg-transparent p-0 text-center text-bib-md shadow-none focus:bg-orange-tint';
+    'h-20 w-full border-0 bg-transparent p-0 text-center text-bib-md shadow-none focus:bg-orange-tint aria-invalid:border-2';
+  const draftKey = `${item.row.id}:${mode.type}:${mode.type === 'done' ? mode.total : mode.n}`;
   const adj =
     'grid h-11 w-12 place-items-center rounded-sm border-[1.5px] border-ink active:bg-ink active:text-tyvek disabled:opacity-40';
 
   const weightCell = (
     <div className="flex min-w-0 flex-col items-center">
-      <NumberInput
+      <SetNumberInput
+        key={draftKey}
+        error={setWeightError(draft.weight)}
         aria-label={m.log_weight_label({ load: loadLabel(loadInput) })}
         placeholder="–"
         value={draft.weight}
@@ -1189,10 +1229,12 @@ function SetBib({
 
   const repsCell = (
     <div className="flex min-w-0 flex-col items-center">
-      <NumberInput
+      <SetNumberInput
+        key={draftKey}
+        error={setRepsError(draft.reps)}
         aria-label={m.log_reps_label()}
         placeholder="–"
-        maxFractionDigits={0}
+        maxFractionDigits={20}
         value={draft.reps}
         onValueChange={(reps) => onDraftChange({ ...draft, reps })}
         className={big}
