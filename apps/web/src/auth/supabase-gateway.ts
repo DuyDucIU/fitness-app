@@ -74,6 +74,12 @@ export function createSupabaseGateway(
       if (error || !data.session) throw toAuthFailure(error);
       return toUser(data.session);
     },
+    async signInWithGoogle(redirectTo) {
+      const { error } = await getClient()
+        .auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })
+        .catch((error: unknown) => ({ error }));
+      if (error) throw toAuthFailure(error);
+    },
     async signUp(email, password) {
       const { data, error } = await getClient()
         .auth.signUp({ email, password })

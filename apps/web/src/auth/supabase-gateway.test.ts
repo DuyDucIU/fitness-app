@@ -40,6 +40,7 @@ function setup(
     session: Session | null,
   ) => void = () => {};
   const auth = {
+    signInWithOAuth: vi.fn(async () => ({ error: null })),
     refreshSession: vi.fn(
       options.refreshSession ??
         (async () => ({ data: { session: SESSION_OF_AN }, error: null })),
@@ -66,6 +67,17 @@ function setup(
 const failed = (error: unknown) => async () => ({
   data: { session: null },
   error,
+});
+
+it('mở Google OAuth qua Supabase với URL quay lại app', async () => {
+  const { gateway, auth } = setup();
+  const redirectTo = 'https://fitness.example/sign-in?next=%2Fprogress';
+  await gateway.signInWithGoogle(redirectTo);
+  expect(auth.signInWithOAuth).toHaveBeenCalledOnce();
+  expect(auth.signInWithOAuth).toHaveBeenCalledWith({
+    provider: 'google',
+    options: { redirectTo },
+  });
 });
 
 describe('refresh token theo yêu cầu', () => {
