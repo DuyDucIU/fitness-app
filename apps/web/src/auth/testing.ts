@@ -43,6 +43,7 @@ export function fakeGateway(options: { stored?: SessionLookup } = {}) {
       store({ kind: 'session', user });
       return user;
     },
+    signInWithGoogle: async () => {},
     signUp: async (email) => {
       if (accounts.has(email)) throw new AuthFailure('user_already_exists');
       const user = { id: `u-${email}`, email, provider: 'email' };
@@ -84,6 +85,7 @@ export async function createTestAuth(
     fetchMe?: () => Promise<unknown>;
     getSession?: AuthGateway['getSession'];
     signIn?: AuthGateway['signIn'];
+    signInWithGoogle?: AuthGateway['signInWithGoogle'];
     signUp?: AuthGateway['signUp'];
     signOut?: AuthGateway['signOut'];
     refreshSession?: AuthGateway['refreshSession'];
@@ -96,6 +98,8 @@ export async function createTestAuth(
   const fake = fakeGateway({ stored: options.stored });
   if (options.getSession) fake.gateway.getSession = options.getSession;
   if (options.signIn) fake.gateway.signIn = options.signIn;
+  if (options.signInWithGoogle)
+    fake.gateway.signInWithGoogle = options.signInWithGoogle;
   if (options.signUp) fake.gateway.signUp = options.signUp;
   if (options.signOut) fake.gateway.signOut = options.signOut;
   if (options.refreshSession)

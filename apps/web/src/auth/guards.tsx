@@ -1,7 +1,8 @@
+import { useEffect } from 'react';
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router';
 
 import { useAuth } from './auth-context';
-import { safeNext } from './next';
+import { readGoogleNext, safeNext, saveGoogleNext } from './next';
 
 /**
  * Layout của các màn trong app: vào được khi có phiên *hoặc* máy đã có chủ
@@ -31,8 +32,13 @@ export function RequireOwner() {
 export function PublicOnly() {
   const state = useAuth();
   const [params] = useSearchParams();
-  if (state.status === 'signed-in' && !state.sessionPending) {
-    return <Navigate to={safeNext(params.get('next'))} replace />;
+  const ready = state.status === 'signed-in' && !state.sessionPending;
+  const next = ready ? safeNext(params.get('next') ?? readGoogleNext()) : '/';
+  useEffect(() => {
+    if (ready) saveGoogleNext(null);
+  }, [ready]);
+  if (ready) {
+    return <Navigate to={next} replace />;
   }
   return <Outlet />;
 }

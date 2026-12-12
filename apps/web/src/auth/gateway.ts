@@ -58,6 +58,7 @@ export type RefreshResult = 'refreshed' | 'rejected' | 'unreachable';
 export interface AuthGateway {
   getSession(): Promise<SessionLookup>;
   signIn(email: string, password: string): Promise<AuthUser>;
+  signInWithGoogle(redirectTo: string): Promise<void>;
   /** `null` khi project bật xác nhận email: chưa có phiên cho tới khi user bấm link. */
   signUp(email: string, password: string): Promise<AuthUser | null>;
   /** Refresh token ngay (vd server trả 401 cho token mà máy tưởng còn hạn). */

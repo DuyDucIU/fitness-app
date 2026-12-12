@@ -39,6 +39,7 @@ export interface Auth {
   getState(): AuthState;
   subscribe(listener: () => void): () => void;
   signIn(email: string, password: string): Promise<void>;
+  signInWithGoogle(redirectTo: string): Promise<void>;
   /** `confirm-email`: project bật xác nhận email, user phải bấm link rồi mới đăng nhập. */
   signUp(
     email: string,
@@ -398,6 +399,8 @@ export function createAuth(deps: {
         await ownNewSession(user);
         enter(user);
       }),
+    signInWithGoogle: (redirectTo) =>
+      exclusive(() => gateway.signInWithGoogle(redirectTo)),
     signUp: (email, password) =>
       exclusive(async () => {
         const user = await gateway.signUp(email, password);

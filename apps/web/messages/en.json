@@ -95,6 +95,7 @@
   "auth_sign_in": "Sign in",
   "auth_create_account": "Create account",
   "auth_continue_google": "Continue with Google",
+  "auth_redirect_failed": "Sign-in couldn’t be completed. Please try again.",
   "auth_or": "Or",
   "auth_forgot_password": "Forgot password?",
   "auth_new_here": "New here?",
