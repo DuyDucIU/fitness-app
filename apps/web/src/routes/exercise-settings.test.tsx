@@ -207,6 +207,10 @@ describe('menu bài trên màn ghi set', () => {
     expect(weightBox('total')).toBeInTheDocument();
 
     // Thêm lại bài trong buổi khác: chụp quy ước mới.
+    await type(user, 'Weight (total)', '40');
+    await type(user, 'Reps', '8');
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }));
+    await screen.findByRole('button', { name: 'Log set 2' });
     await user.click(screen.getByRole('button', { name: 'Finish' }));
     await user.click(
       await screen.findByRole('button', { name: 'Finish workout' }),

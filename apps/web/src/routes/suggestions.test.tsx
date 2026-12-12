@@ -310,6 +310,15 @@ describe('màn ghi set: gợi ý trước buổi', () => {
       expect.objectContaining({ exerciseId: PUSH_UP.id, status: 'pending' }),
     ]);
 
+    // Ghi hiệp Bench để có thể kết thúc, giữ gợi ý Push-up chưa trả lời.
+    await user.type(
+      screen.getByRole('textbox', { name: 'Weight (total)' }),
+      '40',
+    );
+    await user.type(screen.getByRole('textbox', { name: 'Reps' }), '8');
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }));
+    await screen.findByRole('button', { name: 'Log set 2' });
+
     await user.click(screen.getByRole('button', { name: 'Finish' }));
     await user.click(
       await screen.findByRole('button', { name: 'Finish workout' }),

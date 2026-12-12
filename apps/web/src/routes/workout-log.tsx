@@ -34,6 +34,7 @@ import { EmptyState } from '@/components/empty-state';
 import { Field, NumberInput } from '@/components/field';
 import {
   AddRestIcon,
+  AlertIcon,
   CheckIcon,
   LinkIcon,
   MinusIcon,
@@ -73,6 +74,7 @@ import {
   deleteSet,
   finishSession,
   logSet,
+  type LoggedSet,
   moveSessionExercise,
   removeExercise,
   removeFromSuperset,
@@ -94,8 +96,10 @@ import {
   pastSetTexts,
   recordTypeText,
   recordValueText,
+  setRepsError,
   setText,
   setValuesOf,
+  setWeightError,
 } from '@/workout/display';
 import { ExerciseSettingsFields } from '@/workout/exercise-settings-fields';
 import { historyExercisePath } from '@/workout/history-paths';
@@ -121,9 +125,7 @@ export function WorkoutLogPage() {
   const [finishing, setFinishing] = React.useState(false);
   if (workout === undefined) return null;
   if (workout === null) return finishing ? null : <Navigate to="/" replace />;
-  return (
-    <WorkoutLog workout={workout} onFinishing={() => setFinishing(true)} />
-  );
+  return <WorkoutLog workout={workout} onFinishing={setFinishing} />;
 }
 
 /**
@@ -168,7 +170,7 @@ function WorkoutLog({
   onFinishing,
 }: {
   workout: OpenSession;
-  onFinishing: () => void;
+  onFinishing: (finishing: boolean) => void;
 }) {
   const navigate = useNavigate();
   const toast = useToast();
@@ -178,6 +180,12 @@ function WorkoutLog({
   useWakeLock();
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const [finishOpen, setFinishOpen] = React.useState(false);
+  const [finishError, setFinishError] = React.useState<'empty' | 'save' | null>(
+    null,
+  );
+  const [setSaveFailed, setSetSaveFailed] = React.useState(false);
+  const [writePending, setWritePending] = React.useState(false);
+  const writeInFlight = React.useRef(false);
   const [chosenId, setChosenId] = React.useState<string>();
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -284,6 +292,7 @@ function WorkoutLog({
   function choose(item: OpenExercise) {
     setChosenId(item.row.id);
     setEditingId(null);
+    setSetSaveFailed(false);
   }
 
   function addPlannedSet() {
@@ -292,14 +301,45 @@ function WorkoutLog({
     setEditingId(null);
   }
 
+  function startWrite() {
+    if (writeInFlight.current) return false;
+    writeInFlight.current = true;
+    setWritePending(true);
+    return true;
+  }
+
+  function endWrite() {
+    writeInFlight.current = false;
+    setWritePending(false);
+  }
+
+  function changeFinishOpen(open: boolean) {
+    if (writeInFlight.current) return;
+    setFinishError(null);
+    setFinishOpen(open);
+  }
+
   async function submit() {
-    if (!current || !values) return;
-    if (editing) {
-      await updateSet(editing.id, values);
+    if (!current || !values || !startWrite()) return;
+    setSetSaveFailed(false);
+    let result: LoggedSet | undefined;
+    try {
+      if (editing) {
+        await updateSet(editing.id, values);
+      } else {
+        // Mở khoá âm báo trong cú bấm, trước mọi `await` (iOS cần cử chỉ của user).
+        unlockRestAlarm();
+        result = await logSet(current.row.id, values, remainingOf(current) - 1);
+      }
+    } catch {
+      setSetSaveFailed(true);
+      return;
+    } finally {
+      endWrite();
+    }
+    if (!result) {
       setEditingId(null);
     } else {
-      // Mở khoá âm báo ngay trong cú bấm, trước mọi `await` (iOS cần cử chỉ của user).
-      unlockRestAlarm();
       const remainingAfter = (e: OpenExercise) =>
         remainingOf(e) - (e === current ? 1 : 0);
       // Tập xen kẽ trong superset (UC09): sang bài kế trong nhóm, chỉ nghỉ khi hết vòng.
@@ -311,11 +351,7 @@ function WorkoutLog({
       const restAfter =
         (step?.roundOver ?? true) &&
         exercises.some((e) => remainingAfter(e) > 0);
-      const { backOff, records } = await logSet(
-        current.row.id,
-        values,
-        remainingOf(current) - 1,
-      );
+      const { backOff, records } = result;
       // Nghỉ theo `rest_seconds` của bài trong ngày tập, bài ad hoc thì mặc định (UC08); bài
       // tắt tự chạy rest timer (UC14) thì chờ user bấm nút bắt đầu nghỉ.
       if (restAfter && current.settings.restAutoStart)
@@ -419,10 +455,33 @@ function WorkoutLog({
   }
 
   async function finish() {
-    onFinishing();
-    await finishSession(session.id);
+    if (!startWrite()) return;
+    onFinishing(true);
+    setFinishError(null);
+    let outcome: Awaited<ReturnType<typeof finishSession>>;
+    try {
+      outcome = await finishSession(session.id);
+    } catch {
+      onFinishing(false);
+      setFinishError('save');
+      return;
+    } finally {
+      endWrite();
+    }
+    if (outcome === 'empty') {
+      onFinishing(false);
+      setFinishError('empty');
+      return;
+    }
     rest.skip();
-    await navigate(summaryPath(session.id), { replace: true });
+    if (outcome === 'finished') {
+      toast.show(
+        navigator.onLine ? m.log_finished() : m.log_finished_offline(),
+      );
+    }
+    await navigate(outcome === 'finished' ? summaryPath(session.id) : '/', {
+      replace: true,
+    });
   }
 
   // Vùng đáy luôn chỉ một nút chính, như prototype.
@@ -436,7 +495,12 @@ function WorkoutLog({
     );
   } else if (editing) {
     dock = (
-      <Button variant="ink" size="go" disabled={!values} onClick={submit}>
+      <Button
+        variant="ink"
+        size="go"
+        disabled={!values || writePending}
+        onClick={submit}
+      >
         <CheckIcon aria-hidden />
         {m.log_save_set({ n: editingNo })}
       </Button>
@@ -448,13 +512,23 @@ function WorkoutLog({
         {m.log_next({ name: exerciseName(next) })}
       </Button>
     ) : (
-      <Button variant="ink" size="go" onClick={() => setFinishOpen(true)}>
+      <Button
+        variant="ink"
+        size="go"
+        disabled={writePending}
+        onClick={() => changeFinishOpen(true)}
+      >
         {m.log_finish_confirm()}
       </Button>
     );
   } else {
     dock = (
-      <Button variant="orange" size="go" disabled={!values} onClick={submit}>
+      <Button
+        variant="orange"
+        size="go"
+        disabled={!values || writePending}
+        onClick={submit}
+      >
         {m.log_log_set({ n: nextNo })}
       </Button>
     );
@@ -536,14 +610,31 @@ function WorkoutLog({
           right={
             <>
               <SyncPill />
-              <Button onClick={() => setFinishOpen(true)}>
+              <Button
+                disabled={writePending}
+                onClick={() => changeFinishOpen(true)}
+              >
                 {m.log_finish()}
               </Button>
             </>
           }
         />
       }
-      foot={<Foot controls={restControls || restStart} dock={dock} />}
+      foot={
+        <Foot
+          controls={restControls || restStart}
+          dock={
+            <div className="flex w-full flex-col gap-2">
+              {setSaveFailed && (
+                <p role="alert" className="text-label text-danger">
+                  {m.log_set_save_failed()}
+                </p>
+              )}
+              {dock}
+            </div>
+          }
+        />
+      }
     >
       <nav aria-label={m.log_exercises_label()}>
         {/* Chừa chỗ phía trên cho chú thích "SUPERSET" vắt trên mép ngoặc. */}
@@ -838,23 +929,36 @@ function WorkoutLog({
         </Sheet>
       )}
 
-      <Sheet open={finishOpen} onOpenChange={setFinishOpen}>
+      <Sheet open={finishOpen} onOpenChange={changeFinishOpen}>
         <SheetContent aria-describedby={undefined}>
           <SheetHeader>
             <SheetTitle>{m.log_finish_title()}</SheetTitle>
           </SheetHeader>
           <SheetBody>
             <p>{m.log_finish_sets({ count: workout.setCount })}</p>
+            {(workout.setCount === 0 || finishError) && (
+              <p role="alert" className="text-danger">
+                {workout.setCount === 0 || finishError === 'empty'
+                  ? m.log_finish_empty()
+                  : m.log_finish_save_failed()}
+              </p>
+            )}
           </SheetBody>
           <SheetFooter>
             <Button
               variant="line"
               size="wide"
-              onClick={() => setFinishOpen(false)}
+              disabled={writePending}
+              onClick={() => changeFinishOpen(false)}
             >
               {m.log_keep_going()}
             </Button>
-            <Button variant="ink" size="wide" onClick={finish}>
+            <Button
+              variant="ink"
+              size="wide"
+              disabled={workout.setCount === 0 || writePending}
+              onClick={finish}
+            >
               {m.log_finish_confirm()}
             </Button>
           </SheetFooter>
@@ -968,6 +1072,40 @@ type BibMode =
   | { type: 'edit'; n: number }
   | { type: 'done'; total: number };
 
+function SetNumberInput({
+  error,
+  ...props
+}: React.ComponentProps<typeof NumberInput> & { error: string | null }) {
+  const [used, setUsed] = React.useState(false);
+  const errorId = React.useId();
+  const invalid = !!error && (used || props.value !== null);
+  return (
+    <div className="relative w-full" title={invalid ? error : undefined}>
+      <NumberInput
+        {...props}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? errorId : undefined}
+        onValueChange={(value) => {
+          setUsed(true);
+          props.onValueChange(value);
+        }}
+        onBlur={() => setUsed(true)}
+      />
+      {invalid && (
+        <>
+          <AlertIcon
+            className="pointer-events-none absolute top-1 right-1 size-4 text-danger"
+            aria-hidden
+          />
+          <span id={errorId} className="sr-only">
+            {error}
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
 /**
  * Tấm số áo của bài hiện tại (prototypes/workout-log › .bib). Dải đầu: cam "TÊN BÀI ·
  * SET 3/4" khi ghi; viền mực "Edit set 2 · Tên bài" kèm nút xoá khi sửa; viền mực
@@ -1041,13 +1179,16 @@ function SetBib({
   );
 
   const big =
-    'h-20 w-full border-0 bg-transparent p-0 text-center text-bib-md shadow-none focus:bg-orange-tint';
+    'h-20 w-full border-0 bg-transparent p-0 text-center text-bib-md shadow-none focus:bg-orange-tint aria-invalid:border-2';
+  const draftKey = `${item.row.id}:${mode.type}:${mode.type === 'done' ? mode.total : mode.n}`;
   const adj =
     'grid h-11 w-12 place-items-center rounded-sm border-[1.5px] border-ink active:bg-ink active:text-tyvek disabled:opacity-40';
 
   const weightCell = (
     <div className="flex min-w-0 flex-col items-center">
-      <NumberInput
+      <SetNumberInput
+        key={draftKey}
+        error={setWeightError(draft.weight)}
         aria-label={m.log_weight_label({ load: loadLabel(loadInput) })}
         placeholder="–"
         value={draft.weight}
@@ -1088,10 +1229,12 @@ function SetBib({
 
   const repsCell = (
     <div className="flex min-w-0 flex-col items-center">
-      <NumberInput
+      <SetNumberInput
+        key={draftKey}
+        error={setRepsError(draft.reps)}
         aria-label={m.log_reps_label()}
         placeholder="–"
-        maxFractionDigits={0}
+        maxFractionDigits={20}
         value={draft.reps}
         onValueChange={(reps) => onDraftChange({ ...draft, reps })}
         className={big}
