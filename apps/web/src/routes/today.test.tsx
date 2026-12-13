@@ -188,11 +188,17 @@ describe('bắt đầu buổi từ ngày tập (UC06)', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('0/5 · 3–5 reps')).toBeInTheDocument();
 
-    const events = await outbox();
-    const session = events.find(([e]) => e === 'workout_sessions')?.[1];
-    expect(session).toMatchObject({ routineDayId: LEGS, endedAt: null });
+    const session = await db.workoutSessions.orderBy('startedAt').last();
+    expect(session).toMatchObject({
+      routineDayId: LEGS,
+      endedAt: null,
+      localDraft: true,
+    });
     expect(
-      events.filter(([e]) => e === 'session_exercises').map(([, p]) => p),
+      await db.sessionExercises
+        .where('sessionId')
+        .equals(session!.id)
+        .toArray(),
     ).toEqual([
       expect.objectContaining({
         exerciseId: SQUAT.id,
@@ -201,6 +207,15 @@ describe('bắt đầu buổi từ ngày tập (UC06)', () => {
         position: 0,
       }),
     ]);
+    expect(await outbox()).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Cancel workout' }));
+    await screen.findByRole('button', { name: 'Start Legs' });
+    expect(await db.workoutSessions.get(session!.id)).toBeUndefined();
+    expect(
+      await db.sessionExercises.where('sessionId').equals(session!.id).count(),
+    ).toBe(0);
+    expect(await outbox()).toEqual([]);
   });
 
   it('chọn ngày khác bằng hàng chấm: bài theo thứ tự ngày tập, lịch sử thắng tạ khởi điểm, nghỉ theo routine', async () => {
@@ -277,8 +292,10 @@ describe('bắt đầu buổi từ ngày tập (UC06)', () => {
     expect(
       await screen.findByRole('heading', { name: 'Freestyle' }),
     ).toBeInTheDocument();
-    const [[, session]] = await outbox();
-    expect(session).toMatchObject({ routineDayId: null });
+    expect(await db.workoutSessions.toArray()).toEqual([
+      expect.objectContaining({ routineDayId: null, localDraft: true }),
+    ]);
+    expect(await outbox()).toEqual([]);
   });
 
   it('có routine nhưng không cái nào đang dùng: dẫn sang Plans, vẫn tập tự do được', async () => {

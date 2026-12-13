@@ -60,8 +60,8 @@ async function type(user: User, label: string, value: string) {
 
 /** Bấm Finish rồi xác nhận trong sheet. */
 async function finishWorkout(user: User) {
-  await user.click(screen.getByRole('button', { name: 'Finish' }));
-  const dialog = await screen.findByRole('dialog', { name: 'Finish workout?' });
+  await user.click(screen.getByRole('button', { name: 'Exit workout' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Exit workout?' });
   await user.click(
     within(dialog).getByRole('button', { name: 'Finish workout' }),
   );

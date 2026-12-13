@@ -17,7 +17,7 @@ import { db } from '@/db/db';
 import { openApp } from '@/test/open-app';
 import { openExercisePicker } from '@/test/open-picker';
 import { seedPastWorkout } from '@/test/past-workout';
-import { finishSession } from '@/workout/session';
+import { discardSession, finishSession } from '@/workout/session';
 
 const signedInAn = {
   stored: { kind: 'session', user: AN },
@@ -338,9 +338,9 @@ describe('tập tự do ghi trên máy', () => {
     await user.click(screen.getByRole('button', { name: 'Log set 1' }));
     await screen.findByRole('button', { name: 'Log set 2' });
 
-    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    await user.click(screen.getByRole('button', { name: 'Exit workout' }));
     const dialog = await screen.findByRole('dialog', {
-      name: 'Finish workout?',
+      name: 'Exit workout?',
     });
     expect(dialog).toHaveTextContent('1 set logged');
     await user.click(
@@ -381,9 +381,9 @@ describe('tập tự do ghi trên máy', () => {
     await user.click(screen.getByRole('button', { name: 'Log set 1' }));
     await screen.findByRole('button', { name: 'Log set 2' });
 
-    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    await user.click(screen.getByRole('button', { name: 'Exit workout' }));
     const dialog = await screen.findByRole('dialog', {
-      name: 'Finish workout?',
+      name: 'Exit workout?',
     });
     await user.click(
       within(dialog).getByRole('button', { name: 'Finish workout' }),
@@ -398,26 +398,89 @@ describe('tập tự do ghi trên máy', () => {
     });
   });
 
-  it('không hoàn tất buổi chưa ghi hiệp nào, kể cả khi gọi trực tiếp', async () => {
+  it('huỷ ngay sau Start, xoá bản nháp và giờ nghỉ, vẫn chặn Finish trực tiếp', async () => {
     const user = userEvent.setup();
     await openApp('/', signedInAn);
     await startFreestyle(user);
     const session = (await db.workoutSessions.toArray())[0]!;
-    const queued = await db.outbox.count();
-
-    await user.click(screen.getByRole('button', { name: 'Finish' }));
-    const dialog = await screen.findByRole('dialog', {
-      name: 'Finish workout?',
-    });
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      'Log at least one set before finishing the workout.',
+    const timerKey = `fitness.rest.${session.id}`;
+    localStorage.setItem(
+      timerKey,
+      JSON.stringify({ endsAt: Date.now() + 60000, totalMs: 60000 }),
     );
-    expect(
-      within(dialog).getByRole('button', { name: 'Finish workout' }),
-    ).toBeDisabled();
     await expect(finishSession(session.id)).resolves.toBe('empty');
     expect((await db.workoutSessions.get(session.id))?.endedAt).toBeNull();
-    expect(await db.outbox.count()).toBe(queued);
+    await user.click(screen.getByRole('button', { name: 'Cancel workout' }));
+    await screen.findByRole('button', { name: 'Start freestyle' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /Workout in progress/ }),
+    ).not.toBeInTheDocument();
+    expect(await db.workoutSessions.count()).toBe(0);
+    expect(await db.outbox.count()).toBe(0);
+    expect(localStorage.getItem(timerKey)).toBeNull();
+  });
+
+  it('có set: giữ nguyên khi tiếp tục, chỉ xoá khi xác nhận bỏ buổi', async () => {
+    const user = userEvent.setup();
+    await openApp('/', signedInAn);
+    await startFreestyle(user);
+    await addExercise(user, 'bench', /Barbell Bench Press - Medium Grip/);
+    expect(await db.outbox.count()).toBe(0);
+    await type(user, 'Weight (total)', '60');
+    await type(user, 'Reps', '10');
+    await user.click(screen.getByRole('button', { name: 'Log set 1' }));
+    await screen.findByRole('button', { name: 'Log set 2' });
+
+    const [active] = await db.workoutSessions.toArray();
+    await expect(discardSession(active.id, false)).resolves.toBe('has-sets');
+
+    const exit = screen.getByRole('button', { name: 'Exit workout' });
+    await user.click(exit);
+    const dialog = await screen.findByRole('dialog', { name: 'Exit workout?' });
+    expect(dialog).toHaveTextContent('1 set logged');
+    expect(
+      within(dialog).getByRole('button', { name: 'Finish workout' }),
+    ).toBeEnabled();
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Keep going' }),
+    );
+    expect(loggedSets()).toEqual(['Set 1 60 × 10']);
+
+    await user.click(exit);
+    const discard = await screen.findByRole('button', {
+      name: 'Discard workout',
+    });
+    await user.click(discard);
+    const confirmation = await screen.findByRole('alertdialog', {
+      name: 'Delete this workout?',
+    });
+    expect(confirmation).toHaveTextContent(
+      'Discarding removes this workout and its logged sets.',
+    );
+    expect((await db.workoutSessions.get(active.id))?.deletedAt).toBeNull();
+    await user.click(
+      within(confirmation).getByRole('button', { name: 'Cancel' }),
+    );
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect((await db.setLogs.toArray())[0]?.deletedAt).toBeNull();
+
+    await user.click(discard);
+    const confirmed = await screen.findByRole('alertdialog', {
+      name: 'Delete this workout?',
+    });
+    await user.click(within(confirmed).getByRole('button', { name: 'Delete' }));
+    await screen.findByRole('button', { name: 'Start freestyle' });
+    const [session] = await db.workoutSessions.toArray();
+    expect(session).toMatchObject({
+      endedAt: null,
+      deletedAt: expect.any(String),
+    });
+    expect(localStorage.getItem(`fitness.rest.${session.id}`)).toBeNull();
+    const [set] = await db.setLogs.toArray();
+    expect(set.deletedAt).toBe(session.deletedAt);
+    const last = await db.outbox.orderBy('seq').last();
+    expect(last?.payload).toMatchObject({ deletedAt: session.deletedAt });
   });
 
   it('lỗi ghi hiệp giữ bản nháp và thử lại chỉ lưu một hiệp', async () => {
@@ -507,9 +570,9 @@ describe('tập tự do ghi trên máy', () => {
     await user.click(screen.getByRole('button', { name: 'Log set 1' }));
     await screen.findByRole('button', { name: 'Log set 2' });
 
-    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    await user.click(screen.getByRole('button', { name: 'Exit workout' }));
     const dialog = await screen.findByRole('dialog', {
-      name: 'Finish workout?',
+      name: 'Exit workout?',
     });
     vi.spyOn(db.outbox, 'add').mockRejectedValueOnce(
       new Error('Storage error'),
@@ -933,9 +996,9 @@ describe('giữ màn hình sáng', () => {
     await user.click(screen.getByRole('button', { name: 'Log set 1' }));
     await screen.findByRole('button', { name: 'Log set 2' });
 
-    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    await user.click(screen.getByRole('button', { name: 'Exit workout' }));
     const dialog = await screen.findByRole('dialog', {
-      name: 'Finish workout?',
+      name: 'Exit workout?',
     });
     await user.click(
       within(dialog).getByRole('button', { name: 'Finish workout' }),

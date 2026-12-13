@@ -357,9 +357,9 @@ describe('lịch sử buổi tập', () => {
     await user.type(screen.getByRole('textbox', { name: 'Reps' }), '8');
     await user.click(screen.getByRole('button', { name: 'Log set 1' }));
     await screen.findByRole('button', { name: 'Log set 2' });
-    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    await user.click(screen.getByRole('button', { name: 'Exit workout' }));
     const dialog = await screen.findByRole('dialog', {
-      name: 'Finish workout?',
+      name: 'Exit workout?',
     });
     await user.click(
       within(dialog).getByRole('button', { name: 'Finish workout' }),

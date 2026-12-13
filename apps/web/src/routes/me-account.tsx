@@ -1,6 +1,7 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import * as React from 'react';
 
-import { ownerOf } from '@/auth/auth';
+import { DraftChangedError, localDraftId, ownerOf } from '@/auth/auth';
 import { useAuth, useAuthApi } from '@/auth/auth-context';
 import { ReauthBanner } from '@/auth/reauth-banner';
 import { AppShell, Foot, SectionHeading, TopBar } from '@/components/app-shell';
@@ -23,8 +24,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { db } from '@/db/db';
 import { useComingSoon } from '@/hooks/use-coming-soon';
-import { useSyncStatus } from '@/hooks/use-sync-status';
 import { errorMessage } from '@/lib/errors';
 import { m } from '@/paraglide/messages.js';
 
@@ -41,15 +42,29 @@ function SignOutSheet({
 }) {
   const auth = useAuthApi();
   const toast = useToast();
-  const { pending } = useSyncStatus();
+  const risk = useLiveQuery(async () => {
+    if (!open) return null;
+    return db.transaction('r', db.outbox, db.workoutSessions, async () => ({
+      pending: await db.outbox.count(),
+      draftId: await localDraftId(db),
+    }));
+  }, [open]);
+
   const [busy, setBusy] = React.useState(false);
+
+  if (!risk) return null;
+  const { pending, draftId } = risk;
 
   async function signOut() {
     setBusy(true);
     try {
-      await auth.signOut();
+      await auth.signOut(draftId);
       toast.show(m.signed_out());
     } catch (error) {
+      if (error instanceof DraftChangedError) {
+        toast.show(m.sign_out_draft_changed());
+        return;
+      }
       console.error(error);
       toast.show(errorMessage(error));
     } finally {
@@ -62,24 +77,32 @@ function SignOutSheet({
       <SheetContent>
         <SheetHeader>
           <SheetTitle>
-            {pending ? m.sign_out_pending_title() : m.sign_out_title()}
+            {draftId
+              ? m.sign_out_draft_title()
+              : pending
+                ? m.sign_out_pending_title()
+                : m.sign_out_title()}
           </SheetTitle>
         </SheetHeader>
         <SheetBody>
-          <p className="pb-2">
-            {pending
-              ? m.sign_out_pending_body({ count: pending })
-              : m.sign_out_synced()}
-          </p>
+          {draftId && <p className="pb-2">{m.sign_out_draft_body()}</p>}
+          {pending > 0 && (
+            <p className="pb-2">
+              {m.sign_out_pending_body({ count: pending })}
+            </p>
+          )}
+          {!pending && !draftId && (
+            <p className="pb-2">{m.sign_out_synced()}</p>
+          )}
         </SheetBody>
         <SheetFooter>
-          {pending ? (
+          {pending || draftId ? (
             <>
               <SheetClose asChild>
                 <Button size="wide">{m.sign_out_stay()}</Button>
               </SheetClose>
               <Button variant="line" size="wide" busy={busy} onClick={signOut}>
-                {m.sign_out_anyway()}
+                {draftId ? m.sign_out_draft_confirm() : m.sign_out_anyway()}
               </Button>
             </>
           ) : (

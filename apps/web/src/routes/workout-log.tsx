@@ -13,6 +13,7 @@ import {
   supersetOf,
   supersetRuns,
 } from '@fitness/engine';
+import { AlertDialog } from 'radix-ui';
 import * as React from 'react';
 import { Navigate, useNavigate } from 'react-router';
 
@@ -72,6 +73,7 @@ import {
   answerSuggestion,
   type ActiveBackOff,
   deleteSet,
+  discardSession,
   finishSession,
   logSet,
   type LoggedSet,
@@ -125,7 +127,13 @@ export function WorkoutLogPage() {
   const [finishing, setFinishing] = React.useState(false);
   if (workout === undefined) return null;
   if (workout === null) return finishing ? null : <Navigate to="/" replace />;
-  return <WorkoutLog workout={workout} onFinishing={setFinishing} />;
+  return (
+    <WorkoutLog
+      key={workout.session.id}
+      workout={workout}
+      onFinishing={setFinishing}
+    />
+  );
 }
 
 /**
@@ -180,9 +188,10 @@ function WorkoutLog({
   useWakeLock();
   const [pickerOpen, setPickerOpen] = React.useState(false);
   const [finishOpen, setFinishOpen] = React.useState(false);
-  const [finishError, setFinishError] = React.useState<'empty' | 'save' | null>(
-    null,
-  );
+  const [discardOpen, setDiscardOpen] = React.useState(false);
+  const [finishError, setFinishError] = React.useState<
+    'empty' | 'save' | 'discard' | null
+  >(null);
   const [setSaveFailed, setSetSaveFailed] = React.useState(false);
   const [writePending, setWritePending] = React.useState(false);
   const writeInFlight = React.useRef(false);
@@ -317,6 +326,12 @@ function WorkoutLog({
     if (writeInFlight.current) return;
     setFinishError(null);
     setFinishOpen(open);
+  }
+
+  function changeDiscardOpen(open: boolean) {
+    if (writeInFlight.current) return;
+    setFinishError(null);
+    setDiscardOpen(open);
   }
 
   async function submit() {
@@ -484,6 +499,30 @@ function WorkoutLog({
     });
   }
 
+  async function discard(confirmed: boolean) {
+    if (!startWrite()) return;
+    setFinishError(null);
+    try {
+      const outcome = await discardSession(session.id, confirmed);
+      if (outcome === 'has-sets') {
+        setFinishOpen(true);
+        return;
+      }
+      rest.skip();
+      await navigate('/', { replace: true });
+    } catch {
+      setFinishError('discard');
+      setFinishOpen(true);
+    } finally {
+      endWrite();
+    }
+  }
+
+  function exit() {
+    if (workout.setCount > 0) changeFinishOpen(true);
+    else void discard(false);
+  }
+
   // Vùng đáy luôn chỉ một nút chính, như prototype.
   let dock: React.ReactNode;
   if (!current) {
@@ -512,13 +551,8 @@ function WorkoutLog({
         {m.log_next({ name: exerciseName(next) })}
       </Button>
     ) : (
-      <Button
-        variant="ink"
-        size="go"
-        disabled={writePending}
-        onClick={() => changeFinishOpen(true)}
-      >
-        {m.log_finish_confirm()}
+      <Button variant="ink" size="go" disabled={writePending} onClick={exit}>
+        {workout.setCount > 0 ? m.log_finish_confirm() : m.log_cancel_workout()}
       </Button>
     );
   } else {
@@ -610,11 +644,10 @@ function WorkoutLog({
           right={
             <>
               <SyncPill />
-              <Button
-                disabled={writePending}
-                onClick={() => changeFinishOpen(true)}
-              >
-                {m.log_finish()}
+              <Button variant="line" disabled={writePending} onClick={exit}>
+                {workout.setCount > 0
+                  ? m.log_exit_workout()
+                  : m.log_cancel_workout()}
               </Button>
             </>
           }
@@ -929,41 +962,93 @@ function WorkoutLog({
         </Sheet>
       )}
 
-      <Sheet open={finishOpen} onOpenChange={changeFinishOpen}>
-        <SheetContent aria-describedby={undefined}>
-          <SheetHeader>
-            <SheetTitle>{m.log_finish_title()}</SheetTitle>
-          </SheetHeader>
-          <SheetBody>
-            <p>{m.log_finish_sets({ count: workout.setCount })}</p>
-            {(workout.setCount === 0 || finishError) && (
-              <p role="alert" className="text-danger">
-                {workout.setCount === 0 || finishError === 'empty'
-                  ? m.log_finish_empty()
-                  : m.log_finish_save_failed()}
+      <AlertDialog.Root open={discardOpen} onOpenChange={changeDiscardOpen}>
+        <Sheet open={finishOpen} onOpenChange={changeFinishOpen}>
+          <SheetContent aria-describedby={undefined}>
+            <SheetHeader>
+              <SheetTitle>{m.log_exit_title()}</SheetTitle>
+            </SheetHeader>
+            <SheetBody>
+              <p>{m.log_finish_sets({ count: workout.setCount })}</p>
+              {finishError && !discardOpen && (
+                <p role="alert" className="text-danger">
+                  {finishError === 'discard'
+                    ? m.log_discard_failed()
+                    : finishError === 'empty'
+                      ? m.log_finish_empty()
+                      : m.log_finish_save_failed()}
+                </p>
+              )}
+            </SheetBody>
+            <SheetFooter>
+              <Button
+                variant="line"
+                size="wide"
+                data-autofocus
+                disabled={writePending}
+                onClick={() => changeFinishOpen(false)}
+              >
+                {m.log_keep_going()}
+              </Button>
+              {workout.setCount > 0 && (
+                <Button
+                  variant="ink"
+                  size="wide"
+                  disabled={writePending}
+                  onClick={finish}
+                >
+                  {m.log_finish_confirm()}
+                </Button>
+              )}
+              {workout.setCount > 0 ? (
+                <AlertDialog.Trigger asChild>
+                  <Button variant="danger" size="wide" disabled={writePending}>
+                    {m.log_discard_workout()}
+                  </Button>
+                </AlertDialog.Trigger>
+              ) : (
+                <Button
+                  size="wide"
+                  disabled={writePending}
+                  onClick={() => discard(false)}
+                >
+                  {m.log_cancel_workout()}
+                </Button>
+              )}
+            </SheetFooter>
+          </SheetContent>
+        </Sheet>
+        <AlertDialog.Portal>
+          <AlertDialog.Overlay className="fixed inset-0 z-50 mx-auto max-w-[440px] bg-ink/42" />
+          <AlertDialog.Content className="fixed top-1/2 left-1/2 z-51 w-[calc(100%-2rem)] max-w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-lg border border-rule bg-tyvek p-4 text-ink">
+            <AlertDialog.Title className="text-read font-bold">
+              {m.log_discard_title()}
+            </AlertDialog.Title>
+            <AlertDialog.Description className="mt-2 text-read">
+              {m.log_discard_warning()}
+            </AlertDialog.Description>
+            {finishError === 'discard' && (
+              <p role="alert" className="mt-2 text-danger">
+                {m.log_discard_failed()}
               </p>
             )}
-          </SheetBody>
-          <SheetFooter>
-            <Button
-              variant="line"
-              size="wide"
-              disabled={writePending}
-              onClick={() => changeFinishOpen(false)}
-            >
-              {m.log_keep_going()}
-            </Button>
-            <Button
-              variant="ink"
-              size="wide"
-              disabled={workout.setCount === 0 || writePending}
-              onClick={finish}
-            >
-              {m.log_finish_confirm()}
-            </Button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <AlertDialog.Cancel asChild>
+                <Button variant="line" disabled={writePending}>
+                  {m.common_cancel()}
+                </Button>
+              </AlertDialog.Cancel>
+              <Button
+                variant="danger"
+                busy={writePending}
+                onClick={() => discard(true)}
+              >
+                {m.log_discard_confirm()}
+              </Button>
+            </div>
+          </AlertDialog.Content>
+        </AlertDialog.Portal>
+      </AlertDialog.Root>
     </AppShell>
   );
 }

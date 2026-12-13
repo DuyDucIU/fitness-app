@@ -205,6 +205,7 @@ describe('superset trong buổi (UC09)', () => {
   it('gộp với bài kế từ menu bài rồi tách: chip có nhãn superset, đồng bộ qua outbox, routine không đổi', async () => {
     const user = userEvent.setup();
     await startPush(user);
+    await logSet(user, 1);
     const before = await lastSeq();
 
     await pickMenu(user, BENCH_NAME, /Superset with next exercise/);
@@ -401,7 +402,7 @@ describe('đổi thứ tự trong buổi (UC09)', () => {
         ['db', 2, null],
       ]),
     );
-    expect(await pushedRows(before)).toHaveLength(3);
+    expect(await pushedRows(before)).toEqual([]);
     await user.click(within(sheet).getByRole('button', { name: 'Close' }));
     await waitFor(() =>
       expect(chips()).toEqual([SQUAT_NAME, BENCH_NAME, DB_NAME]),
@@ -409,6 +410,12 @@ describe('đổi thứ tự trong buổi (UC09)', () => {
     expect(
       screen.getByRole('region', { name: BENCH_NAME }),
     ).toBeInTheDocument();
+    await logSet(user, 1);
+    expect(await pushedRows(before)).toEqual([
+      expect.objectContaining({ exerciseId: SQUAT.id, position: 0 }),
+      expect.objectContaining({ exerciseId: BENCH.id, position: 1 }),
+      expect.objectContaining({ exerciseId: DUMBBELL_BENCH.id, position: 2 }),
+    ]);
     expect(await db.routines.get(ROUTINE.id)).toEqual(ROUTINE);
   });
 

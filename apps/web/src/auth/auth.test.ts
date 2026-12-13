@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { BENCH } from '@/catalog/testing';
 import { db } from '@/db/db';
 import { ApiError } from '@/lib/errors';
 
-import { createAuth } from './auth';
+import { addExercise, startFreestyle } from '@/workout/session';
+
+import { createAuth, DraftChangedError } from './auth';
 import {
   AN,
   BINH,
@@ -315,6 +318,34 @@ describe('đăng nhập lại khi máy đã có chủ', () => {
     expect(auth.getState()).toEqual({ status: 'signed-in', user: AN });
     expect(await db.outbox.count()).toBe(1);
     expect(await db.syncState.get('pullCursor')).toBeDefined();
+  });
+
+  it('giữ buổi tập nháp và bài tập khi đổi chủ dù outbox rỗng', async () => {
+    const { auth } = await ownedByAnThenLost();
+    const id = await startFreestyle();
+    const row = await addExercise(id, BENCH);
+    expect(await db.outbox.count()).toBe(0);
+    await expect(auth.signIn(BINH.email, PASSWORD)).rejects.toMatchObject({
+      code: 'owner_has_unsynced',
+      ownerEmail: AN.email,
+    });
+    await auth.signIn(AN.email, PASSWORD);
+    expect(await db.workoutSessions.get(id)).toMatchObject({
+      localDraft: true,
+    });
+    expect(await db.sessionExercises.get(row)).toMatchObject({ sessionId: id });
+  });
+
+  it('không xoá bản nháp chưa được xác nhận khi đăng xuất', async () => {
+    const { auth } = await setup();
+    await auth.signIn(AN.email, PASSWORD);
+    const id = await startFreestyle();
+    await expect(auth.signOut()).rejects.toBeInstanceOf(DraftChangedError);
+    await expect(auth.signOut('stale')).rejects.toBeInstanceOf(
+      DraftChangedError,
+    );
+    expect(await db.workoutSessions.get(id)).toBeDefined();
+    expect(auth.getState().status).toBe('signed-in');
   });
 
   it('user khác, dữ liệu cũ đã đồng bộ hết: xoá dữ liệu cũ, đổi chủ máy', async () => {

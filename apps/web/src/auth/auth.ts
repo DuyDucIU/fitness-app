@@ -46,7 +46,7 @@ export interface Auth {
     password: string,
   ): Promise<'signed-in' | 'confirm-email'>;
   /** Đăng xuất chủ động: máy quên phiên, chủ máy và dữ liệu trên máy. */
-  signOut(): Promise<void>;
+  signOut(confirmedDraftId?: string): Promise<void>;
 }
 
 /** Khoá trong `db.meta` lưu chủ máy. */
@@ -65,6 +65,17 @@ function defaultRetryDelayMs(attempt: number): number {
 
 function isUnauthorized(error: unknown): boolean {
   return error instanceof ApiError && error.status === 401;
+}
+
+export class DraftChangedError extends Error {}
+
+export async function localDraftId(db: typeof appDb) {
+  const draft = await db.workoutSessions
+    .orderBy('startedAt')
+    .reverse()
+    .filter((row) => !!row.localDraft && !row.deletedAt && !row.endedAt)
+    .first();
+  return draft?.id;
 }
 
 export function createAuth(deps: {
@@ -125,16 +136,21 @@ export function createAuth(deps: {
   }
 
   /** Xoá mọi dữ liệu của chủ máy trên máy này: IndexedDB (kể cả chủ máy) và cache. */
-  async function clearLocalData() {
-    await db.transaction('rw', db.tables, clearTables);
+  async function clearLocalData(confirmedDraftId?: string) {
+    await db.transaction('rw', db.tables, async () => {
+      // Một tab khác có thể đã bắt đầu hoặc ghi set đầu tiên sau khi mở sheet.
+      if ((await localDraftId(db)) !== confirmedDraftId)
+        throw new DraftChangedError();
+      await clearTables();
+    });
     deps.clearCaches();
   }
 
   /**
    * `user` (vừa có phiên) trở thành chủ máy. Máy đang thuộc user khác thì xoá dữ liệu
    * cũ; còn thay đổi chưa đồng bộ thì bỏ phiên của `user` và từ chối, để không mất dữ
-   * liệu cũng không để `user` thấy dữ liệu của chủ cũ (ADR 0001). Đọc chủ máy, đếm
-   * outbox, xoá và ghi chủ máy mới trong một transaction.
+   * liệu cũng không để `user` thấy dữ liệu của chủ cũ (ADR 0001). Đọc chủ máy, kiểm tra
+   * outbox và buổi tập nháp, xoá và ghi chủ máy mới trong một transaction.
    * TODO(outbox): thay việc từ chối bằng cảnh báo có lựa chọn "Xoá và tiếp tục".
    */
   async function becomeOwner(user: AuthUser) {
@@ -148,7 +164,8 @@ export function createAuth(deps: {
         const owner = await readOwner();
         let cleared = false;
         if (owner && owner.id !== user.id) {
-          if ((await db.outbox.count()) > 0) return { kind: 'rejected', owner };
+          if ((await db.outbox.count()) > 0 || (await localDraftId(db)))
+            return { kind: 'rejected', owner };
           await clearTables();
           cleared = true;
         }
@@ -409,13 +426,13 @@ export function createAuth(deps: {
         enter(user);
         return 'signed-in' as const;
       }),
-    signOut: () =>
+    signOut: (confirmedDraftId) =>
       exclusive(async () => {
         // GET /me đang dở về sau khi đã xoá cache thì không được ghi lại dữ liệu cũ.
         abandonPending();
         try {
           // Xoá dữ liệu trước: lỗi ở đây thì chưa gì thay đổi, user thử lại được.
-          await clearLocalData();
+          await clearLocalData(confirmedDraftId);
         } catch (error) {
           void provision(); // Vẫn đăng nhập: chạy lại GET /me vừa bị bỏ (nếu chưa xong).
           throw error;

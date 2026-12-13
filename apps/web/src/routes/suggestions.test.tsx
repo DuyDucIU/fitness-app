@@ -319,7 +319,7 @@ describe('màn ghi set: gợi ý trước buổi', () => {
     await user.click(screen.getByRole('button', { name: 'Log set 1' }));
     await screen.findByRole('button', { name: 'Log set 2' });
 
-    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    await user.click(screen.getByRole('button', { name: 'Exit workout' }));
     await user.click(
       await screen.findByRole('button', { name: 'Finish workout' }),
     );
@@ -646,7 +646,7 @@ describe('màn ghi set: back-off trong buổi (R3)', () => {
     await logReps(user, 4, 1);
     await screen.findByRole('note', { name: /under your 6 minimum/ });
 
-    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    await user.click(screen.getByRole('button', { name: 'Exit workout' }));
     await user.click(
       await screen.findByRole('button', { name: 'Finish workout' }),
     );

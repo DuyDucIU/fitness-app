@@ -211,7 +211,7 @@ describe('menu bài trên màn ghi set', () => {
     await type(user, 'Reps', '8');
     await user.click(screen.getByRole('button', { name: 'Log set 1' }));
     await screen.findByRole('button', { name: 'Log set 2' });
-    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    await user.click(screen.getByRole('button', { name: 'Exit workout' }));
     await user.click(
       await screen.findByRole('button', { name: 'Finish workout' }),
     );
@@ -246,7 +246,7 @@ describe('menu bài trên màn ghi set', () => {
     );
   });
 
-  it('bỏ bài chưa ghi set khỏi buổi: bài biến mất khỏi buổi, ghi tombstone qua outbox', async () => {
+  it('bỏ bài khỏi bản nháp: bài biến mất mà không cần đồng bộ', async () => {
     const user = userEvent.setup();
     await startBench(user);
     const sheet = await openMenu(user);
@@ -263,6 +263,7 @@ describe('menu bài trên màn ghi set', () => {
         deletedAt: expect.any(String),
       }),
     ]);
+    expect(await db.outbox.count()).toBe(0);
   });
 
   it('bỏ bài đã ghi set: set đã ghi giữ lại, các set chờ tập không còn', async () => {
