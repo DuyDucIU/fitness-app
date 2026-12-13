@@ -206,6 +206,17 @@ describe('/v1/sync (e2e)', () => {
     await app.close();
   });
 
+  it('giữ đúng thời điểm UTC khi buổi tập qua nửa đêm ở Việt Nam', async () => {
+    const sub = `${run}-timezone`;
+    const w = workout();
+    w.session.startedAt = '2026-11-22T16:59:59.123Z';
+    w.set.completedAt = '2026-11-22T17:00:00.456Z';
+    w.session.endedAt = '2026-11-22T17:01:00.789Z';
+    await push(sub, w.events).expect(200);
+    const { changes } = await pullAll(sub);
+    expect(changes).toEqual(expect.arrayContaining(w.events));
+  });
+
   it('không có token: 401', async () => {
     await request(app.getHttpServer() as App)
       .post('/v1/sync/push')
