@@ -73,10 +73,10 @@ export const db = new Dexie('fitness') as Dexie & {
    */
   routines: EntityTable<Routine, 'id'>;
   /**
-   * Dữ liệu buổi tập (SDD 3.2), local-first qua outbox: chỉ ghi qua `workout/session`,
-   * mỗi lần ghi kèm một sự kiện outbox trong cùng transaction. Xoá bằng tombstone.
+   * Dữ liệu buổi tập (SDD 3.2), chỉ ghi qua `workout/session`.
+   * Bản nháp chưa có set nằm trên máy. Từ set đầu tiên, thay đổi đi qua outbox.
    */
-  workoutSessions: EntityTable<WorkoutSession, 'id'>;
+  workoutSessions: EntityTable<WorkoutSession & { localDraft?: true }, 'id'>;
   sessionExercises: EntityTable<SessionExercise, 'id'>;
   setLogs: EntityTable<SetLog, 'id'>;
   /**

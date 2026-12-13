@@ -39,10 +39,9 @@ import {
 } from '@/workout/suggestions';
 
 /**
- * Ghi buổi tập trên máy (UC06, UC07, UC10 phần cục bộ; SDD 3.2). Mọi thay đổi lưu vào
- * IndexedDB cùng transaction với một sự kiện outbox chứa cả bản ghi, nên chạy được khi
- * offline và đóng tab giữa buổi không mất gì. Bộ đẩy outbox (POST /sync/push) đọc các sự
- * kiện này theo `seq`.
+ * Ghi buổi tập vào IndexedDB (UC06, UC07, UC10; SDD 3.2). Bản nháp ở lại trên máy
+ * cho tới set đầu tiên. Từ đó, thay đổi ghi cùng transaction với sự kiện outbox;
+ * bộ đẩy đọc các sự kiện theo `seq`.
  */
 
 /**
@@ -246,7 +245,7 @@ async function closePending(
  * không mở buổi thứ hai (bấm hai lần, hai tab).
  */
 export function startFreestyle(): Promise<string> {
-  return db.transaction('rw', db.workoutSessions, db.outbox, async () => {
+  return db.transaction('rw', db.workoutSessions, async () => {
     const open = await findOpenSession();
     if (open) return open.id;
     const session: WorkoutSession = {
@@ -257,7 +256,7 @@ export function startFreestyle(): Promise<string> {
       notes: null,
       deletedAt: null,
     };
-    await put(db.workoutSessions, 'workout_sessions', session);
+    await db.workoutSessions.add({ ...session, localDraft: true });
     return session.id;
   });
 }
@@ -294,7 +293,7 @@ export function startRoutineDay(dayId: string): Promise<string> {
       notes: null,
       deletedAt: null,
     };
-    await put(db.workoutSessions, 'workout_sessions', session);
+    await db.workoutSessions.add({ ...session, localDraft: true });
     const planned = [...day.exercises].sort((a, b) => a.position - b.position);
     const catalog = await db.exercises.bulkGet(
       planned.map((e) => e.exerciseId),
@@ -315,7 +314,7 @@ export function startRoutineDay(dayId: string): Promise<string> {
         supersetGroup: target.supersetGroup,
         deletedAt: null,
       };
-      await put(db.sessionExercises, 'session_exercises', row);
+      await db.sessionExercises.add(row);
       await issueSuggestion(row, catalog[position], target);
     }
     return session.id;
@@ -365,7 +364,7 @@ async function putAdHoc(
     supersetGroup,
     deletedAt: null,
   };
-  await put(db.sessionExercises, 'session_exercises', row);
+  await putSessionExercise(row);
   // Bài ad hoc: rep range lấy từ lần tập gần nhất có rep range (SRS Phụ lục A).
   await issueSuggestion(row, exercise, null);
   return row.id;
@@ -380,13 +379,16 @@ async function liveRows(sessionId: string): Promise<SessionExercise[]> {
     .sort((a, b) => a.position - b.position);
 }
 
-/**
- * Lưu thứ tự và superset mới của các bài (UC09): `next` là danh sách theo thứ tự mới. Thứ tự
- * đổi (hay có bài chen vào) thì `position` đánh lại từ 0, không thì giữ nguyên; chỉ bài
- * đổi vị trí hay đổi nhóm mới ghi và vào outbox. Bài chưa có trong `current` do nơi gọi
- * ghi, ở vị trí trả về. Gọi trong transaction có `db.sessionExercises` và `db.outbox`;
- * chỉ đụng tới bài của buổi, không bao giờ sửa routine.
- */
+/** Bố cục bản nháp chỉ được đẩy lên cùng set đầu tiên. */
+async function putSessionExercise(row: SessionExercise) {
+  const session = await db.workoutSessions.get(row.sessionId);
+  if (!session || session.deletedAt || session.endedAt)
+    throw new Error('Workout is no longer active');
+  if (session.localDraft) await db.sessionExercises.put(row);
+  else await put(db.sessionExercises, 'session_exercises', row);
+}
+
+/** Đánh lại vị trí khi thứ tự đổi và chỉ lưu những bài có bố cục thay đổi. */
 async function writeLayout(
   current: SessionExercise[],
   next: SessionExercise[],
@@ -404,7 +406,7 @@ async function writeLayout(
       old &&
       (old.position !== row.position || old.supersetGroup !== row.supersetGroup)
     ) {
-      await put(db.sessionExercises, 'session_exercises', row);
+      await putSessionExercise(row);
     }
   }
   return placed;
@@ -415,12 +417,16 @@ function rearrange(
   sessionExerciseId: string,
   rule: (rows: SessionExercise[]) => SessionExercise[],
 ): Promise<SessionExercise[]> {
-  return db.transaction('rw', [db.sessionExercises, db.outbox], async () => {
-    const row = await db.sessionExercises.get(sessionExerciseId);
-    if (!row || row.deletedAt) return [];
-    const current = await liveRows(row.sessionId);
-    return writeLayout(current, rule(current));
-  });
+  return db.transaction(
+    'rw',
+    [db.workoutSessions, db.sessionExercises, db.outbox],
+    async () => {
+      const row = await db.sessionExercises.get(sessionExerciseId);
+      if (!row || row.deletedAt) return [];
+      const current = await liveRows(row.sessionId);
+      return writeLayout(current, rule(current));
+    },
+  );
 }
 
 /**
@@ -486,7 +492,7 @@ export function swapExercise(
       .filter((s) => s.deletedAt === null)
       .count();
     if (logged === 0) {
-      await put(db.sessionExercises, 'session_exercises', {
+      await putSessionExercise({
         ...old,
         deletedAt: now(),
       });
@@ -646,13 +652,31 @@ export function logSet(
 ): Promise<LoggedSet> {
   return db.transaction('rw', ADVICE_TABLES, async () => {
     const exercise = await db.sessionExercises.get(sessionExerciseId);
+    const session =
+      exercise && (await db.workoutSessions.get(exercise.sessionId));
+    if (
+      !exercise ||
+      exercise.deletedAt ||
+      !session ||
+      session.deletedAt ||
+      session.endedAt
+    )
+      throw new Error('Workout is no longer active');
+    if (session.localDraft) {
+      const record = { ...session };
+      delete record.localDraft;
+      await put(db.workoutSessions, 'workout_sessions', record);
+      for (const row of await liveRows(session.id)) {
+        await put(db.sessionExercises, 'session_exercises', row);
+      }
+    }
     const existing = await db.setLogs
       .where('sessionExerciseId')
       .equals(sessionExerciseId)
       .toArray();
     // Đếm cả set đã xoá để `setIndex` không bao giờ trùng.
     const count = existing.length;
-    if (exercise && !existing.some((s) => s.deletedAt === null)) {
+    if (!existing.some((s) => s.deletedAt === null)) {
       await closePending(
         'dismissed',
         (s) =>
@@ -684,7 +708,6 @@ export function logSet(
       deletedAt: null,
     };
     await put(db.setLogs, 'set_logs', row);
-    if (!exercise) return { backOff: null, records: [] };
     await issueBackOff(exercise, row, setsLeft);
     const records = await findSessionRecords(
       await db.exercises.get(exercise.exerciseId),
@@ -801,10 +824,20 @@ export function deleteSet(setId: string): Promise<void> {
 export function restoreSet(setId: string): Promise<void> {
   return db.transaction(
     'rw',
-    [db.setLogs, db.outbox, db.suggestions],
+    [
+      db.workoutSessions,
+      db.sessionExercises,
+      db.setLogs,
+      db.outbox,
+      db.suggestions,
+    ],
     async () => {
       const row = await db.setLogs.get(setId);
       if (!row?.deletedAt) return;
+      const exercise = await db.sessionExercises.get(row.sessionExerciseId);
+      if (!exercise || exercise.deletedAt) return;
+      const session = await db.workoutSessions.get(exercise.sessionId);
+      if (!session || session.deletedAt) return;
       for (const s of await backOffsCausedBy(setId, true)) {
         await put(db.suggestions, 'suggestions', { ...s, deletedAt: null });
       }
@@ -820,7 +853,7 @@ export function restoreSet(setId: string): Promise<void> {
 export function removeExercise(sessionExerciseId: string): Promise<void> {
   return db.transaction(
     'rw',
-    [db.sessionExercises, db.setLogs, db.outbox],
+    [db.workoutSessions, db.sessionExercises, db.setLogs, db.outbox],
     async () => {
       const row = await db.sessionExercises.get(sessionExerciseId);
       if (!row || row.deletedAt) return;
@@ -830,7 +863,7 @@ export function removeExercise(sessionExerciseId: string): Promise<void> {
         .filter((s) => s.deletedAt === null)
         .count();
       if (logged > 0) return;
-      await put(db.sessionExercises, 'session_exercises', {
+      await putSessionExercise({
         ...row,
         deletedAt: now(),
       });
@@ -888,6 +921,64 @@ const SESSION_TREE = [
 ];
 
 /**
+ * Huỷ buổi đang tập. Kiểm tra lại set trong transaction vì tab khác có thể vừa ghi.
+ * Bản nháp chưa đồng bộ được xoá hẳn. Buổi đã đưa vào outbox phải đồng bộ tombstone.
+ */
+export function discardSession(
+  sessionId: string,
+  allowLoggedSets: boolean,
+): Promise<'discarded' | 'has-sets' | 'closed'> {
+  return db.transaction('rw', [...SESSION_TREE, db.suggestions], async () => {
+    const session = await db.workoutSessions.get(sessionId);
+    if (!session || session.endedAt || session.deletedAt) return 'closed';
+
+    const exercises = await db.sessionExercises
+      .where('sessionId')
+      .equals(sessionId)
+      .toArray();
+    const exerciseIds = exercises.map((row) => row.id);
+    const sets = await db.setLogs
+      .where('sessionExerciseId')
+      .anyOf(exerciseIds)
+      .toArray();
+    if (!allowLoggedSets && sets.some((set) => set.deletedAt === null))
+      return 'has-sets';
+
+    if (session.localDraft) {
+      await db.sessionExercises.bulkDelete(exerciseIds);
+      await db.workoutSessions.delete(session.id);
+      return 'discarded';
+    }
+
+    const at = now();
+    for (const row of sets.filter((set) => set.deletedAt === null)) {
+      await put(db.setLogs, 'set_logs', { ...row, deletedAt: at });
+    }
+    const suggestions = await db.suggestions
+      .where('sessionExerciseId')
+      .anyOf(exerciseIds)
+      .filter((row) => row.deletedAt === null)
+      .toArray();
+    for (const row of suggestions) {
+      await put(db.suggestions, 'suggestions', { ...row, deletedAt: at });
+    }
+    for (const row of exercises.filter(
+      (exercise) => exercise.deletedAt === null,
+    )) {
+      await put(db.sessionExercises, 'session_exercises', {
+        ...row,
+        deletedAt: at,
+      });
+    }
+    await put(db.workoutSessions, 'workout_sessions', {
+      ...session,
+      deletedAt: at,
+    });
+    return 'discarded';
+  });
+}
+
+/**
  * Bài và set của buổi có `deletedAt` đúng bằng `deletedAt` (vd `null`: các bản còn sống).
  */
 async function sessionChildren(sessionId: string, deletedAt: string | null) {
@@ -939,7 +1030,7 @@ export function deleteSession(sessionId: string): Promise<void> {
 export function restoreSession(sessionId: string): Promise<void> {
   return db.transaction('rw', SESSION_TREE, async () => {
     const session = await db.workoutSessions.get(sessionId);
-    if (!session?.deletedAt) return;
+    if (!session?.deletedAt || !session.endedAt) return;
     const { rows, sets } = await sessionChildren(sessionId, session.deletedAt);
     await put(db.workoutSessions, 'workout_sessions', {
       ...session,
