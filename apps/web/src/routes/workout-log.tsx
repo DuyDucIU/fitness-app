@@ -187,7 +187,9 @@ function WorkoutLog({
   // Giữ màn hình sáng suốt buổi (UC08); nhả khi rời màn, tức khi kết thúc buổi.
   useWakeLock();
   const [pickerOpen, setPickerOpen] = React.useState(false);
-  const [finishOpen, setFinishOpen] = React.useState(false);
+  const [sheetMode, setSheetMode] = React.useState<'finish' | 'exit' | null>(
+    null,
+  );
   const [discardOpen, setDiscardOpen] = React.useState(false);
   const [finishError, setFinishError] = React.useState<
     'empty' | 'save' | 'discard' | null
@@ -322,10 +324,10 @@ function WorkoutLog({
     setWritePending(false);
   }
 
-  function changeFinishOpen(open: boolean) {
+  function closeSheet() {
     if (writeInFlight.current) return;
     setFinishError(null);
-    setFinishOpen(open);
+    setSheetMode(null);
   }
 
   function changeDiscardOpen(open: boolean) {
@@ -505,21 +507,23 @@ function WorkoutLog({
     try {
       const outcome = await discardSession(session.id, confirmed);
       if (outcome === 'has-sets') {
-        setFinishOpen(true);
+        setSheetMode('exit');
         return;
       }
       rest.skip();
       await navigate('/', { replace: true });
     } catch {
       setFinishError('discard');
-      setFinishOpen(true);
+      setSheetMode('exit');
     } finally {
       endWrite();
     }
   }
 
-  function exit() {
-    if (workout.setCount > 0) changeFinishOpen(true);
+  function requestExit(mode: 'finish' | 'exit') {
+    if (writeInFlight.current) return;
+    setFinishError(null);
+    if (workout.setCount > 0) setSheetMode(mode);
     else void discard(false);
   }
 
@@ -551,7 +555,12 @@ function WorkoutLog({
         {m.log_next({ name: exerciseName(next) })}
       </Button>
     ) : (
-      <Button variant="ink" size="go" disabled={writePending} onClick={exit}>
+      <Button
+        variant="ink"
+        size="go"
+        disabled={writePending}
+        onClick={() => requestExit('finish')}
+      >
         {workout.setCount > 0 ? m.log_finish_confirm() : m.log_cancel_workout()}
       </Button>
     );
@@ -644,7 +653,11 @@ function WorkoutLog({
           right={
             <>
               <SyncPill />
-              <Button variant="line" disabled={writePending} onClick={exit}>
+              <Button
+                variant="line"
+                disabled={writePending}
+                onClick={() => requestExit('exit')}
+              >
                 {workout.setCount > 0
                   ? m.log_exit_workout()
                   : m.log_cancel_workout()}
@@ -963,10 +976,19 @@ function WorkoutLog({
       )}
 
       <AlertDialog.Root open={discardOpen} onOpenChange={changeDiscardOpen}>
-        <Sheet open={finishOpen} onOpenChange={changeFinishOpen}>
+        <Sheet
+          open={sheetMode !== null}
+          onOpenChange={(open) => {
+            if (!open) closeSheet();
+          }}
+        >
           <SheetContent aria-describedby={undefined}>
             <SheetHeader>
-              <SheetTitle>{m.log_exit_title()}</SheetTitle>
+              <SheetTitle>
+                {sheetMode === 'exit'
+                  ? m.log_exit_title()
+                  : m.log_finish_title()}
+              </SheetTitle>
             </SheetHeader>
             <SheetBody>
               <p>{m.log_finish_sets({ count: workout.setCount })}</p>
@@ -986,7 +1008,7 @@ function WorkoutLog({
                 size="wide"
                 data-autofocus
                 disabled={writePending}
-                onClick={() => changeFinishOpen(false)}
+                onClick={closeSheet}
               >
                 {m.log_keep_going()}
               </Button>
@@ -1000,21 +1022,26 @@ function WorkoutLog({
                   {m.log_finish_confirm()}
                 </Button>
               )}
-              {workout.setCount > 0 ? (
-                <AlertDialog.Trigger asChild>
-                  <Button variant="danger" size="wide" disabled={writePending}>
-                    {m.log_discard_workout()}
+              {sheetMode === 'exit' &&
+                (workout.setCount > 0 ? (
+                  <AlertDialog.Trigger asChild>
+                    <Button
+                      variant="danger"
+                      size="wide"
+                      disabled={writePending}
+                    >
+                      {m.log_discard_workout()}
+                    </Button>
+                  </AlertDialog.Trigger>
+                ) : (
+                  <Button
+                    size="wide"
+                    disabled={writePending}
+                    onClick={() => discard(false)}
+                  >
+                    {m.log_cancel_workout()}
                   </Button>
-                </AlertDialog.Trigger>
-              ) : (
-                <Button
-                  size="wide"
-                  disabled={writePending}
-                  onClick={() => discard(false)}
-                >
-                  {m.log_cancel_workout()}
-                </Button>
-              )}
+                ))}
             </SheetFooter>
           </SheetContent>
         </Sheet>
