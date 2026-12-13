@@ -3,10 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthFailure } from '@/auth/gateway';
+import { readGoogleNext, saveGoogleNext } from '@/auth/next';
 import { AN, clearDb, PASSWORD } from '@/auth/testing';
 import { openApp } from '@/test/open-app';
 
-afterEach(clearDb);
+afterEach(async () => {
+  saveGoogleNext(null);
+  await clearDb();
+});
 
 async function fillSignUp(fields: {
   email: string;
@@ -69,14 +73,50 @@ describe('đăng nhập', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     await openApp('/sign-in');
     expect(await screen.findByText('You’re offline')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Continue with Google' }),
+    ).toBeDisabled();
     vi.restoreAllMocks();
   });
 
-  it('nút chưa làm (Google, quên mật khẩu): báo Coming soon', async () => {
+  it('mở Google OAuth, giữ trang hẹn quay lại', async () => {
+    const signInWithGoogle = vi.fn(async () => {});
+    const user = userEvent.setup();
+    await openApp('/sign-in?next=%2Fprogress', { signInWithGoogle });
+    const google = await screen.findByRole('button', {
+      name: 'Continue with Google',
+    });
+    await user.click(google);
+    expect(signInWithGoogle).toHaveBeenCalledWith(
+      new URL('/sign-in', window.location.origin).href,
+    );
+    expect(readGoogleNext()).toBe('/progress');
+  });
+
+  it('phiên Google sau callback được nhận và quay về trang đích', async () => {
+    const user = { ...AN, provider: 'google' };
+    saveGoogleNext('/me');
+    const { auth, router } = await openApp('/sign-in?code=callback', {
+      stored: { kind: 'session', user },
+    });
+    await screen.findByRole('heading', { name: 'Me' });
+    expect(router.state.location.pathname).toBe('/me');
+    expect(auth.getState()).toMatchObject({ status: 'signed-in', user });
+    expect(readGoogleNext()).toBeNull();
+  });
+
+  it('hiện lỗi OAuth khi nhà cung cấp trả redirect thất bại', async () => {
+    await openApp('/sign-in#error=access_denied');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Sign-in couldn’t be completed. Please try again.',
+    );
+  });
+
+  it('nút quên mật khẩu báo Coming soon', async () => {
     const user = userEvent.setup();
     await openApp('/sign-in');
     await user.click(
-      await screen.findByRole('button', { name: 'Continue with Google' }),
+      await screen.findByRole('button', { name: 'Forgot password?' }),
     );
     expect(await screen.findByText('Coming soon.')).toBeInTheDocument();
   });

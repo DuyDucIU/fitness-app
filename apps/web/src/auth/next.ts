@@ -16,3 +16,23 @@ export function safeNext(next: string | null): string {
   const path = url.pathname + url.search + url.hash;
   return url.origin === origin && !path.startsWith('//') ? path : '/';
 }
+
+const GOOGLE_NEXT_KEY = 'fitness-google-next';
+
+/** Giữ trang đích trong tab để OAuth dùng đúng callback /sign-in đã đăng ký. */
+export function saveGoogleNext(next: string | null): void {
+  try {
+    if (next === null) window.sessionStorage.removeItem(GOOGLE_NEXT_KEY);
+    else window.sessionStorage.setItem(GOOGLE_NEXT_KEY, safeNext(next));
+  } catch {
+    // Trình duyệt chặn sessionStorage: sau đăng nhập sẽ về Today.
+  }
+}
+
+export function readGoogleNext(): string | null {
+  try {
+    return window.sessionStorage.getItem(GOOGLE_NEXT_KEY);
+  } catch {
+    return null;
+  }
+}

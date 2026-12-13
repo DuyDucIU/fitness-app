@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useLocation, useSearchParams } from 'react-router';
 import { z } from 'zod';
 
-import { useAuthApi } from '@/auth/auth-context';
+import { useAuth, useAuthApi } from '@/auth/auth-context';
 import { AuthFailure } from '@/auth/gateway';
+import { saveGoogleNext } from '@/auth/next';
 import { AppShell } from '@/components/app-shell';
 import { Banner } from '@/components/banner';
 import { Block } from '@/components/block';
@@ -128,37 +129,80 @@ function ExampleBib() {
 }
 
 /**
- * Màn đăng nhập / đăng ký bằng email + mật khẩu (UC01, prototypes/start). Google và
- * quên mật khẩu chưa làm: nút vẫn hiện, bấm thì báo "Coming soon".
- * Đăng nhập thành công thì `PublicOnly` tự chuyển về trang `next`.
+ * Màn đăng nhập / đăng ký (UC01). Supabase đọc mã PKCE khi quay về từ Google,
+ * rồi `PublicOnly` chuyển phiên đã nhận về trang `next`.
  */
 export function AuthScreen({ mode }: { mode: Mode }) {
   const auth = useAuthApi();
+  const authState = useAuth();
   const comingSoon = useComingSoon();
   const { online } = useSyncStatus();
   const [params] = useSearchParams();
+  const { hash } = useLocation();
   const text = MODES[mode];
   const signUp = mode === 'sign-up';
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
   const [confirm, setConfirm] = React.useState('');
-  const [busy, setBusy] = React.useState(false);
+  const [pending, setPending] = React.useState<'email' | 'google' | null>(null);
   const [failure, setFailure] = React.useState<string | null>(null);
+  const [hasRetried, setHasRetried] = React.useState(false);
   const [fieldErrors, setFieldErrors] = React.useState<FieldErrors>({});
   const [confirmEmail, setConfirmEmail] = React.useState(false);
 
   // Giữ `next` khi chuyển qua lại giữa đăng nhập và đăng ký.
   const next = params.get('next');
   const search = next ? `?next=${encodeURIComponent(next)}` : '';
+  const fragment = new URLSearchParams(hash.slice(1));
+  const callbackFailed =
+    !hasRetried &&
+    (params.has('error') ||
+      fragment.has('error') ||
+      (params.has('code') &&
+        (authState.status === 'signed-out' ||
+          authState.status === 'reauth-needed')));
+  const displayedFailure =
+    failure ?? (callbackFailed ? m.auth_redirect_failed() : null);
+
+  function showFailure(error: unknown) {
+    if (error instanceof AuthFailure) {
+      setFailure(authErrorMessage(error));
+    } else {
+      console.error(error);
+      setFailure(errorMessage(error));
+    }
+  }
+
+  async function signInWithGoogle() {
+    if (pending || !online) return;
+    setHasRetried(true);
+    setFailure(null);
+    setConfirmEmail(false);
+    setFieldErrors({});
+    setPending('google');
+    const redirectTo = new URL('/sign-in', window.location.origin);
+    saveGoogleNext(next);
+    try {
+      await auth.signInWithGoogle(redirectTo.href);
+    } catch (error) {
+      saveGoogleNext(null);
+      showFailure(error);
+    } finally {
+      setPending(null);
+    }
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (pending) return;
+    setHasRetried(true);
+    saveGoogleNext(null);
     setFailure(null);
     setConfirmEmail(false);
     const errors = validate(mode, { email, password, confirm });
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) return;
-    setBusy(true);
+    setPending('email');
     try {
       if (signUp) {
         const result = await auth.signUp(email.trim(), password);
@@ -167,15 +211,9 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         await auth.signIn(email.trim(), password);
       }
     } catch (error) {
-      if (error instanceof AuthFailure) {
-        setFailure(authErrorMessage(error));
-      } else {
-        // Lỗi ngoài dự kiến (vd chưa cấu hình Supabase): chi tiết ở console.
-        console.error(error);
-        setFailure(errorMessage(error));
-      }
+      showFailure(error);
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
 
@@ -191,13 +229,13 @@ export function AuthScreen({ mode }: { mode: Mode }) {
       <h1 className="px-1 pt-3 text-read leading-[1.3] font-bold">
         {text.title()}
       </h1>
-      {failure && (
+      {displayedFailure && (
         <Alert
           icon={<AlertIcon className="size-5" aria-hidden />}
           title={text.failed()}
         >
           {' '}
-          {failure}
+          {displayedFailure}
         </Alert>
       )}
       {confirmEmail && (
@@ -210,7 +248,14 @@ export function AuthScreen({ mode }: { mode: Mode }) {
         </Alert>
       )}
       <Block pad>
-        <Button variant="line" size="wide" onClick={comingSoon}>
+        <Button
+          type="button"
+          variant="line"
+          size="wide"
+          busy={pending === 'google'}
+          disabled={!online || pending === 'email'}
+          onClick={signInWithGoogle}
+        >
           <GoogleIcon />
           {m.auth_continue_google()}
         </Button>
@@ -254,7 +299,13 @@ export function AuthScreen({ mode }: { mode: Mode }) {
               />
             </Field>
           )}
-          <Button type="submit" size="wide" busy={busy} className="mt-1">
+          <Button
+            type="submit"
+            size="wide"
+            busy={pending === 'email'}
+            disabled={pending === 'google'}
+            className="mt-1"
+          >
             {text.submit()}
           </Button>
         </form>

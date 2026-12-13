@@ -90,6 +90,7 @@
   "auth_sign_in": "Đăng nhập",
   "auth_create_account": "Tạo tài khoản",
   "auth_continue_google": "Tiếp tục với Google",
+  "auth_redirect_failed": "Chưa thể hoàn tất đăng nhập. Vui lòng thử lại.",
   "auth_or": "Hoặc",
   "auth_forgot_password": "Quên mật khẩu?",
   "auth_new_here": "Mới dùng lần đầu?",
