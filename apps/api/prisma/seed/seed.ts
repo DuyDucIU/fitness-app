@@ -1,10 +1,10 @@
 import 'dotenv/config';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { parse } from 'yaml';
 import { z } from 'zod';
 import { PrismaClient } from '../../src/generated/prisma/client';
+import { createPrismaAdapter } from '../../src/prisma/adapter';
 import { MUSCLES } from './muscles';
 
 /** Nạp catalog bài tập chung (D6): free-exercise-db đã ghim commit + allowlist catalog.yaml. */
@@ -50,7 +50,7 @@ async function main(): Promise<void> {
   const connectionString = process.env['DATABASE_URL'];
   if (!connectionString) throw new Error('Thiếu DATABASE_URL');
   const prisma = new PrismaClient({
-    adapter: new PrismaPg({ connectionString }),
+    adapter: createPrismaAdapter(connectionString),
   });
 
   const dataDir = join(__dirname, 'data');

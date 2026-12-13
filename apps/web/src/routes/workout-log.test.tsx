@@ -328,6 +328,48 @@ describe('tập tự do ghi trên máy', () => {
     });
   });
 
+  it('Finish ở đáy chỉ cho tập tiếp hoặc kết thúc, không hiện nút bỏ buổi', async () => {
+    const user = userEvent.setup();
+    await openApp('/', signedInAn);
+    await startFreestyle(user);
+    await addExercise(user, 'bench', /Barbell Bench Press - Medium Grip/);
+    await type(user, 'Weight (total)', '60');
+    await type(user, 'Reps', '10');
+    for (const n of [1, 2, 3]) {
+      await user.click(
+        await screen.findByRole('button', { name: `Log set ${n}` }),
+      );
+    }
+    const finish = await screen.findByRole('button', {
+      name: 'Finish workout',
+    });
+    await user.click(finish);
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Finish workout?',
+    });
+    expect(dialog).not.toHaveTextContent('Discard workout');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Keep going' }),
+    );
+    expect(loggedSets()).toHaveLength(3);
+    await user.click(screen.getByRole('button', { name: 'Exit workout' }));
+    const exit = await screen.findByRole('dialog', { name: 'Exit workout?' });
+    expect(
+      within(exit).getByRole('button', { name: 'Discard workout' }),
+    ).toBeEnabled();
+    await user.click(within(exit).getByRole('button', { name: 'Keep going' }));
+    await user.click(finish);
+    const confirm = await screen.findByRole('dialog', {
+      name: 'Finish workout?',
+    });
+    expect(confirm).not.toHaveTextContent('Discard workout');
+    await user.click(
+      within(confirm).getByRole('button', { name: 'Finish workout' }),
+    );
+    await screen.findByRole('region', { name: 'Workout summary' });
+    expect(await db.setLogs.count()).toBe(3);
+  });
+
   it('kết thúc buổi: ghi endedAt, hiện trang tóm tắt, về Today, không còn thanh tiếp tục', async () => {
     const user = userEvent.setup();
     await openApp('/', signedInAn);
