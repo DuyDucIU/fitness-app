@@ -2,8 +2,11 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { AN, clearDb, PASSWORD } from '@/auth/testing';
+import { AN, addPendingChange, clearDb, PASSWORD } from '@/auth/testing';
+import { db } from '@/db/db';
 import { openApp } from '@/test/open-app';
+
+import { startFreestyle } from '@/workout/session';
 
 afterEach(clearDb);
 
@@ -64,6 +67,30 @@ describe('chặn route', () => {
     fake.revokeSession();
     expect(await screen.findByText('Session ended')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/history');
+  });
+
+  it('cảnh báo bản nháp, giữ khi huỷ và chỉ xoá khi xác nhận đăng xuất', async () => {
+    const user = userEvent.setup();
+    const id = await startFreestyle();
+    await openApp('/me/account', {
+      owner: AN,
+      stored: { kind: 'session', user: AN },
+    });
+    const show = async () =>
+      user.click(await screen.findByRole('button', { name: /^Sign out/ }));
+    await show();
+    await screen.findByText(/This workout is saved only/);
+    expect(screen.queryByText(/Everything is synced/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Stay signed in' }));
+    expect(await db.workoutSessions.get(id)).toBeDefined();
+    await addPendingChange();
+    await show();
+    await screen.findByText(/1 change on this device/);
+    await user.click(
+      await screen.findByRole('button', { name: 'Discard and sign out' }),
+    );
+    await screen.findByRole('heading', { name: 'Sign in to keep your log' });
+    expect(await db.workoutSessions.get(id)).toBeUndefined();
   });
 
   it('đăng xuất ở Account: về màn đăng nhập không nhớ trang cũ', async () => {
