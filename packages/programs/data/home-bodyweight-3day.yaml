@@ -1,0 +1,117 @@
+# Chương trình mẫu — BẢN NHÁP, chờ founder duyệt qua PR.
+# `exercise` là id trong free-exercise-db (xem apps/api/prisma/seed).
+# Chỉ dùng bài không cần tạ; cần một ghế/bàn chắc (dip ghế) và một thanh hoặc mặt bàn vững
+# để kéo xà thấp. Schema program chưa có mục tiêu theo thời gian nên bài giữ giờ (plank) không có.
+# Căn cứ ACSM: tập ở nhà bằng trọng lượng cơ thể vẫn tăng sức mạnh và cơ nếu đủ nỗ lực: kết thúc
+# mỗi set còn khoảng 2-3 rep (ACSM 2026); người mới 2-3 buổi/tuần toàn thân (ACSM 2009). Hết
+# mức rep tối đa thì chuyển sang biến thể khó hơn (hít đất tay cao -> hít đất -> chân cao).
+id: home-bodyweight-3day
+name:
+  en: Home, bodyweight, 3 days a week
+  vi: Tập ở nhà không dụng cụ 3 buổi/tuần
+experienceLevel: beginner
+daysPerWeek: 3
+equipmentAccess: home
+goal: general
+draft: true
+days:
+  - name: { en: Home A, vi: Ở nhà A }
+    exercises:
+      - {
+          exercise: Bodyweight_Squat,
+          sets: 3,
+          repMin: 12,
+          repMax: 20,
+          restSeconds: 75,
+        }
+      - {
+          exercise: Incline_Push-Up,
+          sets: 3,
+          repMin: 8,
+          repMax: 15,
+          restSeconds: 75,
+        }
+      - {
+          exercise: Inverted_Row,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 75,
+        }
+      - {
+          exercise: Butt_Lift_Bridge,
+          sets: 3,
+          repMin: 12,
+          repMax: 20,
+          restSeconds: 60,
+        }
+      - { exercise: Dead_Bug, sets: 2, repMin: 8, repMax: 12, restSeconds: 45 }
+  - name: { en: Home B, vi: Ở nhà B }
+    exercises:
+      - {
+          exercise: Bodyweight_Walking_Lunge,
+          sets: 3,
+          repMin: 10,
+          repMax: 15,
+          restSeconds: 75,
+        }
+      - { exercise: Pushups, sets: 3, repMin: 6, repMax: 15, restSeconds: 75 }
+      - {
+          exercise: Inverted_Row,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 75,
+        }
+      - {
+          exercise: Single_Leg_Glute_Bridge,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 60,
+        }
+      - {
+          exercise: Reverse_Crunch,
+          sets: 2,
+          repMin: 10,
+          repMax: 15,
+          restSeconds: 45,
+        }
+  - name: { en: Home C, vi: Ở nhà C }
+    exercises:
+      - {
+          exercise: Bodyweight_Squat,
+          sets: 3,
+          repMin: 15,
+          repMax: 25,
+          restSeconds: 75,
+        }
+      - {
+          exercise: Push-Up_Wide,
+          sets: 3,
+          repMin: 6,
+          repMax: 15,
+          restSeconds: 75,
+        }
+      - {
+          exercise: Bench_Dips,
+          sets: 3,
+          repMin: 8,
+          repMax: 15,
+          restSeconds: 75,
+        }
+      - {
+          exercise: Inverted_Row,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 75,
+        }
+      - {
+          exercise: Glute_Kickback,
+          sets: 3,
+          repMin: 12,
+          repMax: 20,
+          restSeconds: 45,
+        }
+      - { exercise: Sit-Up, sets: 2, repMin: 10, repMax: 15, restSeconds: 45 }

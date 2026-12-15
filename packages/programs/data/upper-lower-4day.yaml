@@ -1,0 +1,185 @@
+# Chương trình mẫu — BẢN NHÁP, chờ founder duyệt qua PR.
+# `exercise` là id trong free-exercise-db (xem apps/api/prisma/seed).
+# Căn cứ ACSM: người đã tập đều 3-4 buổi/tuần, chia upper/lower (ACSM 2009); mục tiêu tăng cơ
+# cần từ 10 set mỗi nhóm cơ mỗi tuần, tải rộng từ nhẹ tới nặng miễn đủ nỗ lực, dừng cách giới
+# hạn khoảng 2-3 rep (ACSM 2026). Bài chính xếp trước, bài phụ sau.
+id: upper-lower-4day
+name:
+  en: Upper/lower, 4 days a week
+  vi: Upper/lower 4 buổi/tuần
+experienceLevel: experienced
+daysPerWeek: 4
+equipmentAccess: gym
+goal: hypertrophy
+draft: true
+days:
+  - name: { en: Upper A, vi: Upper A }
+    exercises:
+      - {
+          exercise: Barbell_Bench_Press_-_Medium_Grip,
+          sets: 4,
+          repMin: 6,
+          repMax: 8,
+          restSeconds: 150,
+        }
+      - {
+          exercise: Bent_Over_Barbell_Row,
+          sets: 4,
+          repMin: 6,
+          repMax: 8,
+          restSeconds: 150,
+        }
+      - {
+          exercise: Standing_Military_Press,
+          sets: 3,
+          repMin: 6,
+          repMax: 10,
+          restSeconds: 120,
+        }
+      - {
+          exercise: Wide-Grip_Lat_Pulldown,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 90,
+        }
+      - {
+          exercise: Barbell_Curl,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 75,
+        }
+      - {
+          exercise: Triceps_Pushdown,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 75,
+        }
+  - name: { en: Lower A, vi: Lower A }
+    exercises:
+      - {
+          exercise: Barbell_Squat,
+          sets: 4,
+          repMin: 6,
+          repMax: 8,
+          restSeconds: 180,
+        }
+      - {
+          exercise: Romanian_Deadlift,
+          sets: 3,
+          repMin: 6,
+          repMax: 10,
+          restSeconds: 150,
+        }
+      - {
+          exercise: Leg_Press,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 120,
+        }
+      - {
+          exercise: Lying_Leg_Curls,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 90,
+        }
+      - {
+          exercise: Standing_Calf_Raises,
+          sets: 4,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 60,
+        }
+      - {
+          exercise: Hanging_Leg_Raise,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 60,
+        }
+  - name: { en: Upper B, vi: Upper B }
+    exercises:
+      - {
+          exercise: Incline_Dumbbell_Press,
+          sets: 4,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 120,
+        }
+      - { exercise: Pullups, sets: 3, repMin: 6, repMax: 10, restSeconds: 120 }
+      - {
+          exercise: One-Arm_Dumbbell_Row,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 90,
+        }
+      - {
+          exercise: Side_Lateral_Raise,
+          sets: 3,
+          repMin: 12,
+          repMax: 15,
+          restSeconds: 60,
+        }
+      - {
+          exercise: Hammer_Curls,
+          sets: 3,
+          repMin: 10,
+          repMax: 15,
+          restSeconds: 60,
+        }
+      - {
+          exercise: EZ-Bar_Skullcrusher,
+          sets: 3,
+          repMin: 10,
+          repMax: 15,
+          restSeconds: 60,
+        }
+  - name: { en: Lower B, vi: Lower B }
+    exercises:
+      - {
+          exercise: Barbell_Hip_Thrust,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 120,
+        }
+      - {
+          exercise: Split_Squat_with_Dumbbells,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 90,
+        }
+      - {
+          exercise: Leg_Extensions,
+          sets: 3,
+          repMin: 10,
+          repMax: 15,
+          restSeconds: 75,
+        }
+      - {
+          exercise: Seated_Leg_Curl,
+          sets: 3,
+          repMin: 10,
+          repMax: 15,
+          restSeconds: 75,
+        }
+      - {
+          exercise: Seated_Calf_Raise,
+          sets: 4,
+          repMin: 10,
+          repMax: 15,
+          restSeconds: 60,
+        }
+      - {
+          exercise: Cable_Crunch,
+          sets: 3,
+          repMin: 10,
+          repMax: 15,
+          restSeconds: 60,
+        }
