@@ -1,4 +1,4 @@
-# Chương trình mẫu — BẢN NHÁP, chờ founder duyệt qua PR.
+# Chương trình mẫu, founder đã duyệt.
 # `exercise` là id trong free-exercise-db (xem apps/api/prisma/seed).
 # Căn cứ ACSM: người tập nâng cao 4-5 buổi/tuần trở lên, chia theo nhóm cơ (ACSM 2009); mục tiêu
 # tăng cơ cần từ 10 set mỗi nhóm cơ mỗi tuần, tải rộng từ nhẹ tới nặng miễn đủ nỗ lực, dừng cách
@@ -11,7 +11,7 @@ experienceLevel: experienced
 daysPerWeek: 6
 equipmentAccess: gym
 goal: hypertrophy
-draft: true
+draft: false
 days:
   - name: { en: Push A, vi: Push A }
     exercises:

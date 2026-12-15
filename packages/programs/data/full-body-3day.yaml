@@ -1,4 +1,4 @@
-# Chương trình mẫu — BẢN NHÁP, chờ founder duyệt qua PR.
+# Chương trình mẫu, founder đã duyệt.
 # `exercise` là id trong free-exercise-db (xem apps/api/prisma/seed).
 # Căn cứ ACSM: người mới tập 2-3 buổi/tuần, toàn thân, 2-3 set mỗi bài, 8-12 rep (ACSM 2009);
 # dừng cách giới hạn khoảng 2-3 rep, không cần tập tới thất bại (ACSM 2026).
@@ -10,7 +10,7 @@ experienceLevel: beginner
 daysPerWeek: 3
 equipmentAccess: gym
 goal: general
-draft: true
+draft: false
 days:
   - name: { en: Full body A, vi: Full body A }
     exercises:
