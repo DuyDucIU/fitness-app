@@ -94,16 +94,13 @@ async function main(): Promise<void> {
           ? 'duration'
           : 'weight_reps');
 
-      const muscleLinks = [
-        ...raw.primaryMuscles.map((code) => ({
-          code,
-          role: 'primary' as const,
-        })),
-        ...raw.secondaryMuscles.map((code) => ({
-          code,
-          role: 'secondary' as const,
-        })),
-      ].map(({ code, role }) => {
+      // Khoá chính (exerciseId, muscleId): dữ liệu nguồn có bài liệt kê một cơ ở cả
+      // primary lẫn secondary (vd Barbell_Step_Ups), giữ vai trò primary.
+      const roleByCode = new Map<string, 'primary' | 'secondary'>();
+      for (const code of raw.secondaryMuscles)
+        roleByCode.set(code, 'secondary');
+      for (const code of raw.primaryMuscles) roleByCode.set(code, 'primary');
+      const muscleLinks = [...roleByCode].map(([code, role]) => {
         const muscleId = muscleIds.get(code);
         if (muscleId === undefined)
           throw new Error(

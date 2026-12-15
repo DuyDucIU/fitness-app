@@ -1,46 +1,199 @@
 # Allowlist catalog bài tập (D6): chỉ các bài liệt kê ở đây được nạp từ free-exercise-db.
 # BẢN NHÁP: tên và alias tiếng Việt do AI soạn, cần founder rà soát trước khi dùng thật.
-# Thêm bài = thêm một dòng `id` (lấy từ apps/api/prisma/seed/data/exercises.json).
+# Thêm bài = thêm một dòng `id` (lấy từ apps/api/prisma/seed/data/exercises.json), xếp vào đúng nhóm cơ.
 # metricType là tuỳ chọn; mặc định weight_reps (cardio/stretching mặc định duration).
-- { id: Barbell_Squat, nameVi: Squat tạ đòn, aliases: [squat, gánh tạ] }
+
+# --- Chest (20) ---
 - { id: Barbell_Bench_Press_-_Medium_Grip, nameVi: Đẩy ngực ngang tạ đòn, aliases: [bench press, bench, đẩy ngực] }
-- { id: Barbell_Deadlift, nameVi: Deadlift tạ đòn, aliases: [deadlift, kéo đất] }
-- { id: Standing_Military_Press, nameVi: Đẩy vai đứng tạ đòn, aliases: [overhead press, ohp, military press, đẩy vai] }
-- { id: Bent_Over_Barbell_Row, nameVi: Kéo tạ đòn cúi người, aliases: [barbell row, chèo tạ đòn] }
-- { id: Pullups, nameVi: Kéo xà, aliases: [pull up, pull-up, hít xà], metricType: reps }
-- { id: Chin-Up, nameVi: Kéo xà ngửa tay, aliases: [chin up, chinup], metricType: reps }
-- { id: Wide-Grip_Lat_Pulldown, nameVi: Kéo xô rộng tay, aliases: [lat pulldown, kéo xô] }
-- { id: Dips_-_Triceps_Version, nameVi: Dip tay sau, aliases: [dips, dip, chống xà kép], metricType: reps }
 - { id: Pushups, nameVi: Hít đất, aliases: [push up, pushup, chống đẩy], metricType: reps }
-- { id: Barbell_Curl, nameVi: Cuốn tạ đòn tay trước, aliases: [barbell curl, curl tạ đòn] }
-- { id: Dumbbell_Bicep_Curl, nameVi: Cuốn tạ đơn tay trước, aliases: [dumbbell curl, bicep curl, curl tạ đơn] }
-- { id: Hammer_Curls, nameVi: Cuốn tạ đơn kiểu búa, aliases: [hammer curl] }
 - { id: Incline_Dumbbell_Press, nameVi: Đẩy ngực trên tạ đơn, aliases: [incline dumbbell press, đẩy ngực trên] }
 - { id: Dumbbell_Bench_Press, nameVi: Đẩy ngực ngang tạ đơn, aliases: [dumbbell bench press] }
 - { id: Barbell_Incline_Bench_Press_-_Medium_Grip, nameVi: Đẩy ngực trên tạ đòn, aliases: [incline bench press, incline bench] }
 - { id: Dumbbell_Flyes, nameVi: Ép ngực tạ đơn, aliases: [dumbbell fly, fly, ép ngực] }
 - { id: Cable_Crossover, nameVi: Ép ngực cáp, aliases: [cable crossover, cable fly] }
-- { id: Romanian_Deadlift, nameVi: Deadlift kiểu Romania, aliases: [rdl, romanian deadlift] }
-- { id: Leg_Press, nameVi: Đạp đùi máy, aliases: [leg press, đạp đùi] }
-- { id: Leg_Extensions, nameVi: Duỗi đùi trước máy, aliases: [leg extension] }
-- { id: Lying_Leg_Curls, nameVi: Gập đùi sau nằm máy, aliases: [leg curl, lying leg curl, gập đùi sau] }
-- { id: Standing_Calf_Raises, nameVi: Nhón bắp chân đứng máy, aliases: [calf raise, nhón bắp chân] }
-- { id: Seated_Calf_Raise, nameVi: Nhón bắp chân ngồi máy, aliases: [seated calf raise] }
-- { id: Plank, nameVi: Plank, aliases: [chống plank], metricType: duration }
-- { id: Crunches, nameVi: Cuốn bụng, aliases: [crunch, gập bụng], metricType: reps }
-- { id: Hanging_Leg_Raise, nameVi: Treo xà nâng chân, aliases: [hanging leg raise, nâng chân xà], metricType: reps }
+- { id: Butterfly, nameVi: Ép ngực máy, aliases: [pec deck, butterfly, máy ép ngực] }
+- { id: Leverage_Chest_Press, nameVi: Đẩy ngực máy, aliases: [chest press machine, machine chest press] }
+- { id: Smith_Machine_Bench_Press, nameVi: Đẩy ngực ngang máy Smith, aliases: [smith bench press, smith bench] }
+- { id: Incline_Dumbbell_Flyes, nameVi: Ép ngực trên tạ đơn, aliases: [incline fly, incline dumbbell fly] }
+- { id: Straight-Arm_Dumbbell_Pullover, nameVi: Pullover tạ đơn tay thẳng, aliases: [dumbbell pullover, pullover] }
+- { id: Incline_Push-Up, nameVi: Hít đất tay cao, aliases: [incline push up, incline pushup, hít đất nghiêng], metricType: reps }
+- { id: Push-Up_Wide, nameVi: Hít đất tay rộng, aliases: [wide push up, wide pushup], metricType: reps }
+- { id: Push-Ups_With_Feet_Elevated, nameVi: Hít đất chân cao, aliases: [decline push up, feet elevated push up, hít đất chân kê cao], metricType: reps }
+- { id: Decline_Barbell_Bench_Press, nameVi: Đẩy ngực dưới tạ đòn, aliases: [decline bench press, decline bench] }
+- { id: Decline_Dumbbell_Bench_Press, nameVi: Đẩy ngực dưới tạ đơn, aliases: [decline dumbbell press, decline dumbbell bench] }
+- { id: Low_Cable_Crossover, nameVi: Ép ngực cáp từ dưới lên, aliases: [low cable crossover, low to high cable fly, ép ngực cáp thấp] }
+- { id: Incline_Cable_Flye, nameVi: Ép ngực trên cáp, aliases: [incline cable fly, incline cable flye] }
+- { id: Leverage_Incline_Chest_Press, nameVi: Đẩy ngực trên máy, aliases: [incline chest press machine, machine incline press] }
+
+# --- Back (22) ---
+- { id: Barbell_Deadlift, nameVi: Deadlift tạ đòn, aliases: [deadlift, kéo đất] }
+- { id: Bent_Over_Barbell_Row, nameVi: Kéo tạ đòn cúi người, aliases: [barbell row, chèo tạ đòn] }
+- { id: Pullups, nameVi: Kéo xà, aliases: [pull up, pull-up, hít xà], metricType: reps }
+- { id: Chin-Up, nameVi: Kéo xà ngửa tay, aliases: [chin up, chinup], metricType: reps }
+- { id: Wide-Grip_Lat_Pulldown, nameVi: Kéo xô rộng tay, aliases: [lat pulldown, kéo xô] }
+- { id: Seated_Cable_Rows, nameVi: Kéo cáp ngồi, aliases: [seated cable row, cable row] }
+- { id: One-Arm_Dumbbell_Row, nameVi: Kéo tạ đơn một tay, aliases: [one arm dumbbell row, dumbbell row, chèo tạ đơn] }
+- { id: Barbell_Shrug, nameVi: Nhún vai tạ đòn, aliases: [shrug, barbell shrug, nhún vai] }
+- { id: Close-Grip_Front_Lat_Pulldown, nameVi: Kéo xô tay hẹp, aliases: [close grip lat pulldown, close grip pulldown] }
+- { id: V-Bar_Pulldown, nameVi: Kéo xô tay cầm chữ V, aliases: [v bar pulldown, neutral grip pulldown] }
+- { id: Straight-Arm_Pulldown, nameVi: Kéo cáp tay thẳng, aliases: [straight arm pulldown, lat prayer, kéo xô tay thẳng] }
+- { id: T-Bar_Row_with_Handle, nameVi: Kéo T-bar, aliases: [t bar row, t-bar row, chèo t bar] }
+- { id: Leverage_High_Row, nameVi: Kéo lưng máy, aliases: [machine row, high row, chèo máy] }
+- { id: Bent_Over_Two-Dumbbell_Row, nameVi: Kéo hai tạ đơn cúi người, aliases: [dumbbell bent over row, bent over dumbbell row, chèo tạ đơn cúi người] }
+- { id: Inverted_Row, nameVi: Kéo xà thấp, aliases: [inverted row, body row, australian pull up, chèo xà thấp], metricType: reps }
+- { id: Hyperextensions_Back_Extensions, nameVi: Hyperextension ưỡn lưng, aliases: [back extension, hyperextension, ưỡn lưng, nằm sấp ưỡn lưng], metricType: reps }
+- { id: Dumbbell_Shrug, nameVi: Nhún vai tạ đơn, aliases: [dumbbell shrug] }
+- { id: Underhand_Cable_Pulldowns, nameVi: Kéo xô tay ngửa, aliases: [underhand pulldown, reverse grip pulldown, supinated pulldown] }
+- { id: Rack_Pulls, nameVi: Rack pull, aliases: [rack pull, block pull, deadlift từ giá] }
+- { id: Dumbbell_Incline_Row, nameVi: Kéo tạ đơn nằm sấp ghế dốc, aliases: [chest supported row, incline dumbbell row, incline bench row, chèo tựa ngực] }
+- { id: Band_Assisted_Pull-Up, nameVi: Kéo xà có dây trợ lực, aliases: [assisted pull up, band assisted pull up, kéo xà trợ lực], metricType: reps }
+- { id: Reverse_Grip_Bent-Over_Rows, nameVi: Kéo tạ đòn cúi người tay ngửa, aliases: [reverse grip row, underhand barbell row, yates row] }
+
+# --- Shoulders (20) ---
+- { id: Standing_Military_Press, nameVi: Đẩy vai đứng tạ đòn, aliases: [overhead press, ohp, military press, đẩy vai] }
 - { id: Side_Lateral_Raise, nameVi: Nâng tạ đơn sang ngang, aliases: [lateral raise, side raise, vai giữa] }
 - { id: Front_Dumbbell_Raise, nameVi: Nâng tạ đơn ra trước, aliases: [front raise] }
 - { id: Reverse_Flyes, nameVi: Ép vai sau tạ đơn, aliases: [reverse fly, rear delt fly, vai sau] }
+- { id: Face_Pull, nameVi: Face pull kéo cáp về mặt, aliases: [face pull] }
+- { id: Dumbbell_Shoulder_Press, nameVi: Đẩy vai tạ đơn, aliases: [dumbbell shoulder press, shoulder press] }
+- { id: Seated_Dumbbell_Press, nameVi: Đẩy vai ngồi tạ đơn, aliases: [seated dumbbell press, seated shoulder press] }
+- { id: Arnold_Dumbbell_Press, nameVi: Đẩy vai Arnold, aliases: [arnold press] }
+- { id: Machine_Shoulder_Military_Press, nameVi: Đẩy vai máy, aliases: [machine shoulder press, shoulder press machine] }
+- { id: Cable_Seated_Lateral_Raise, nameVi: Nâng cáp sang ngang ngồi, aliases: [cable lateral raise, seated cable lateral raise] }
+- { id: Reverse_Machine_Flyes, nameVi: Ép vai sau máy, aliases: [reverse pec deck, rear delt machine, machine reverse fly] }
+- { id: Cable_Rear_Delt_Fly, nameVi: Ép vai sau cáp, aliases: [cable rear delt fly, cable reverse fly] }
+- { id: Band_Pull_Apart, nameVi: Kéo dây kháng lực sang hai bên, aliases: [band pull apart, banded pull apart, kéo dây vai sau] }
+- { id: Upright_Barbell_Row, nameVi: Kéo tạ đòn thẳng đứng, aliases: [upright row, barbell upright row] }
+- { id: Barbell_Shoulder_Press, nameVi: Đẩy vai tạ đòn, aliases: [barbell shoulder press, barbell overhead press, đẩy vai tạ đòn ngồi] }
+- { id: Seated_Barbell_Military_Press, nameVi: Đẩy vai ngồi tạ đòn, aliases: [seated military press, seated overhead press] }
+- { id: Standing_Low-Pulley_Deltoid_Raise, nameVi: Nâng cáp sang ngang đứng, aliases: [cable lateral raise, low pulley lateral raise, standing cable lateral raise] }
+- { id: Front_Cable_Raise, nameVi: Nâng cáp ra trước, aliases: [cable front raise] }
+- { id: Bent_Over_Dumbbell_Rear_Delt_Raise_With_Head_On_Bench, nameVi: Nâng vai sau tạ đơn tựa đầu lên ghế, aliases: [chest supported rear delt raise, rear delt raise, nâng vai sau] }
+- { id: Seated_Bent-Over_Rear_Delt_Raise, nameVi: Nâng vai sau tạ đơn ngồi cúi người, aliases: [seated rear delt raise, bent over rear delt raise, bent over lateral raise] }
+
+# --- Biceps (15) ---
+- { id: Barbell_Curl, nameVi: Cuốn tạ đòn tay trước, aliases: [barbell curl, curl tạ đòn] }
+- { id: Dumbbell_Bicep_Curl, nameVi: Cuốn tạ đơn tay trước, aliases: [dumbbell curl, bicep curl, curl tạ đơn] }
+- { id: Hammer_Curls, nameVi: Cuốn tạ đơn kiểu búa, aliases: [hammer curl] }
+- { id: EZ-Bar_Curl, nameVi: Cuốn tạ đòn EZ, aliases: [ez bar curl, ez curl, curl thanh ez] }
+- { id: Preacher_Curl, nameVi: Cuốn tạ ghế Scott, aliases: [preacher curl, scott curl, curl ghế scott] }
+- { id: Incline_Dumbbell_Curl, nameVi: Cuốn tạ đơn ghế dốc, aliases: [incline curl, incline dumbbell curl] }
+- { id: Concentration_Curls, nameVi: Cuốn tạ đơn tập trung, aliases: [concentration curl] }
+- { id: Standing_Biceps_Cable_Curl, nameVi: Cuốn cáp tay trước đứng, aliases: [cable curl, standing cable curl] }
+- { id: Cable_Hammer_Curls_-_Rope_Attachment, nameVi: Cuốn cáp dây kiểu búa, aliases: [rope hammer curl, cable hammer curl] }
+- { id: Machine_Bicep_Curl, nameVi: Cuốn tay trước máy, aliases: [machine curl, machine bicep curl] }
+- { id: Dumbbell_Alternate_Bicep_Curl, nameVi: Cuốn tạ đơn luân phiên, aliases: [alternating dumbbell curl, alternate bicep curl, alternating curl] }
+- { id: Zottman_Curl, nameVi: Cuốn Zottman, aliases: [zottman curl] }
+- { id: Reverse_Barbell_Curl, nameVi: Cuốn tạ đòn úp tay, aliases: [reverse curl, reverse barbell curl, cuốn úp tay] }
+- { id: Drag_Curl, nameVi: Cuốn kéo sát thân, aliases: [drag curl, barbell drag curl] }
+- { id: Standing_One-Arm_Cable_Curl, nameVi: Cuốn cáp một tay, aliases: [one arm cable curl, single arm cable curl] }
+
+# --- Triceps (16) ---
+- { id: Dips_-_Triceps_Version, nameVi: Dip tay sau, aliases: [dips, dip, chống xà kép], metricType: reps }
 - { id: Triceps_Pushdown, nameVi: Đẩy cáp tay sau, aliases: [triceps pushdown, pushdown] }
 - { id: EZ-Bar_Skullcrusher, nameVi: Skullcrusher thanh EZ, aliases: [skullcrusher, skull crusher] }
 - { id: Close-Grip_Barbell_Bench_Press, nameVi: Đẩy ngực tay hẹp tạ đòn, aliases: [close grip bench press, close grip bench] }
-- { id: Seated_Cable_Rows, nameVi: Kéo cáp ngồi, aliases: [seated cable row, cable row] }
-- { id: One-Arm_Dumbbell_Row, nameVi: Kéo tạ đơn một tay, aliases: [one arm dumbbell row, dumbbell row, chèo tạ đơn] }
-- { id: Face_Pull, nameVi: Face pull kéo cáp về mặt, aliases: [face pull] }
-- { id: Barbell_Shrug, nameVi: Nhún vai tạ đòn, aliases: [shrug, barbell shrug, nhún vai] }
-- { id: Barbell_Hip_Thrust, nameVi: Hip thrust tạ đòn, aliases: [hip thrust, đẩy hông] }
+- { id: Triceps_Pushdown_-_Rope_Attachment, nameVi: Đẩy cáp tay sau dây thừng, aliases: [rope pushdown, triceps rope pushdown] }
+- { id: Triceps_Overhead_Extension_with_Rope, nameVi: Duỗi tay sau qua đầu cáp dây, aliases: [overhead triceps extension, rope overhead extension, duỗi tay sau qua đầu] }
+- { id: Tricep_Dumbbell_Kickback, nameVi: Đá tạ đơn ra sau, aliases: [triceps kickback, dumbbell kickback] }
+- { id: Standing_Dumbbell_Triceps_Extension, nameVi: Duỗi tay sau tạ đơn đứng, aliases: [dumbbell overhead extension, overhead dumbbell extension] }
+- { id: Bench_Dips, nameVi: Dip ghế, aliases: [bench dip, chống ghế sau], metricType: reps }
+- { id: Parallel_Bar_Dip, nameVi: Dip xà kép, aliases: [parallel bar dip, chest dip, chống xà kép], metricType: reps }
+- { id: Push-Ups_-_Close_Triceps_Position, nameVi: Hít đất tay hẹp, aliases: [close grip push up, diamond push up, hít đất kim cương], metricType: reps }
+- { id: Dip_Machine, nameVi: Dip máy, aliases: [dip machine, machine dip, seated dip machine] }
+- { id: Standing_Overhead_Barbell_Triceps_Extension, nameVi: Duỗi tay sau qua đầu tạ đòn, aliases: [overhead barbell triceps extension, standing french press, french press] }
+- { id: Lying_Dumbbell_Tricep_Extension, nameVi: Duỗi tay sau nằm tạ đơn, aliases: [lying dumbbell triceps extension, dumbbell skullcrusher, skullcrusher tạ đơn] }
+- { id: Triceps_Pushdown_-_V-Bar_Attachment, nameVi: Đẩy cáp tay sau thanh chữ V, aliases: [v bar pushdown, v-bar triceps pushdown] }
+- { id: Cable_One_Arm_Tricep_Extension, nameVi: Duỗi tay sau cáp một tay, aliases: [one arm cable triceps extension, single arm pushdown] }
+
+# --- Forearms (2) ---
+- { id: Palms-Up_Dumbbell_Wrist_Curl_Over_A_Bench, nameVi: Cuốn cổ tay ngửa tạ đơn, aliases: [wrist curl, palms up wrist curl] }
+- { id: Palms-Down_Dumbbell_Wrist_Curl_Over_A_Bench, nameVi: Cuốn cổ tay úp tạ đơn, aliases: [reverse wrist curl, palms down wrist curl] }
+
+# --- Legs - quads (18) ---
+- { id: Barbell_Squat, nameVi: Squat tạ đòn, aliases: [squat, gánh tạ] }
+- { id: Leg_Press, nameVi: Đạp đùi máy, aliases: [leg press, đạp đùi] }
+- { id: Leg_Extensions, nameVi: Duỗi đùi trước máy, aliases: [leg extension] }
 - { id: Dumbbell_Lunges, nameVi: Bước dài tạ đơn, aliases: [lunge, dumbbell lunge, chùng chân] }
 - { id: Goblet_Squat, nameVi: Squat ôm tạ, aliases: [goblet squat] }
-- { id: Dumbbell_Shoulder_Press, nameVi: Đẩy vai tạ đơn, aliases: [dumbbell shoulder press, shoulder press] }
+- { id: Bodyweight_Squat, nameVi: Squat tay không, aliases: [bodyweight squat, air squat, squat không tạ], metricType: reps }
+- { id: Bodyweight_Walking_Lunge, nameVi: Bước dài đi bộ tay không, aliases: [walking lunge, bodyweight lunge, chùng chân đi bộ], metricType: reps }
+- { id: Hack_Squat, nameVi: Squat hack máy, aliases: [hack squat, machine hack squat] }
+- { id: Smith_Machine_Squat, nameVi: Squat máy Smith, aliases: [smith squat] }
+- { id: Split_Squat_with_Dumbbells, nameVi: Squat tách chân tạ đơn, aliases: [split squat, bulgarian split squat, squat chân sau] }
+- { id: Dumbbell_Step_Ups, nameVi: Bước lên bục tạ đơn, aliases: [step up, dumbbell step up, bước bục] }
+- { id: Dumbbell_Squat, nameVi: Squat tạ đơn, aliases: [dumbbell squat] }
+- { id: Freehand_Jump_Squat, nameVi: Squat nhảy, aliases: [jump squat, bodyweight jump squat], metricType: reps }
+- { id: Trap_Bar_Deadlift, nameVi: Deadlift thanh lục giác, aliases: [trap bar deadlift, hex bar deadlift] }
+- { id: Barbell_Lunge, nameVi: Bước dài tạ đòn, aliases: [barbell lunge, lunge tạ đòn] }
+- { id: Front_Barbell_Squat, nameVi: Squat tạ đòn trước ngực, aliases: [front squat, squat trước] }
+- { id: Dumbbell_Rear_Lunge, nameVi: Bước lùi tạ đơn, aliases: [reverse lunge, dumbbell reverse lunge, rear lunge, chùng chân lùi] }
+- { id: Barbell_Step_Ups, nameVi: Bước lên bục tạ đòn, aliases: [barbell step up] }
+
+# --- Legs - hamstrings and glutes (18) ---
+- { id: Romanian_Deadlift, nameVi: Deadlift kiểu Romania, aliases: [rdl, romanian deadlift] }
+- { id: Lying_Leg_Curls, nameVi: Gập đùi sau nằm máy, aliases: [leg curl, lying leg curl, gập đùi sau] }
+- { id: Barbell_Hip_Thrust, nameVi: Hip thrust tạ đòn, aliases: [hip thrust, đẩy hông] }
+- { id: Seated_Leg_Curl, nameVi: Gập đùi sau ngồi máy, aliases: [seated leg curl] }
+- { id: Stiff-Legged_Dumbbell_Deadlift, nameVi: Deadlift chân thẳng tạ đơn, aliases: [dumbbell rdl, stiff leg dumbbell deadlift, dumbbell romanian deadlift] }
+- { id: Good_Morning, nameVi: Good morning tạ đòn, aliases: [good morning, cúi chào tạ đòn] }
+- { id: Sumo_Deadlift, nameVi: Deadlift kiểu Sumo, aliases: [sumo deadlift, deadlift sumo] }
+- { id: One-Arm_Kettlebell_Swings, nameVi: Vung tạ ấm một tay, aliases: [kettlebell swing, kb swing, swing] }
+- { id: Butt_Lift_Bridge, nameVi: Cầu mông, aliases: [glute bridge, hip bridge, nâng mông], metricType: reps }
+- { id: Single_Leg_Glute_Bridge, nameVi: Cầu mông một chân, aliases: [single leg glute bridge, single leg bridge], metricType: reps }
+- { id: Glute_Kickback, nameVi: Đá mông sau tay không, aliases: [glute kickback, donkey kick, quadruped kickback], metricType: reps }
+- { id: Pull_Through, nameVi: Kéo cáp qua háng, aliases: [cable pull through, pull through] }
+- { id: One-Legged_Cable_Kickback, nameVi: Đá mông cáp một chân, aliases: [cable kickback, glute cable kickback] }
+- { id: Standing_Leg_Curl, nameVi: Gập đùi sau đứng máy, aliases: [standing leg curl, single leg curl machine] }
+- { id: Stiff-Legged_Barbell_Deadlift, nameVi: Deadlift chân thẳng tạ đòn, aliases: [stiff leg deadlift, stiff legged deadlift, sldl] }
+- { id: Glute_Ham_Raise, nameVi: Glute ham raise, aliases: [ghr, glute ham raise, glute-ham raise] }
+- { id: Natural_Glute_Ham_Raise, nameVi: Gập đùi sau kiểu Nordic, aliases: [nordic curl, nordic hamstring curl, natural glute ham raise], metricType: reps }
+- { id: Barbell_Glute_Bridge, nameVi: Cầu mông tạ đòn, aliases: [barbell glute bridge, glute bridge tạ đòn] }
+
+# --- Legs - calves and hips (9) ---
+- { id: Standing_Calf_Raises, nameVi: Nhón bắp chân đứng máy, aliases: [calf raise, nhón bắp chân] }
+- { id: Seated_Calf_Raise, nameVi: Nhón bắp chân ngồi máy, aliases: [seated calf raise] }
+- { id: Smith_Machine_Calf_Raise, nameVi: Nhón bắp chân máy Smith, aliases: [smith calf raise] }
+- { id: Calf_Press_On_The_Leg_Press_Machine, nameVi: Nhón bắp chân trên máy đạp đùi, aliases: [leg press calf raise, calf press] }
+- { id: Standing_Dumbbell_Calf_Raise, nameVi: Nhón bắp chân tạ đơn đứng, aliases: [dumbbell calf raise] }
+- { id: Thigh_Adductor, nameVi: Khép đùi máy, aliases: [hip adduction, adductor machine, máy khép đùi] }
+- { id: Thigh_Abductor, nameVi: Dạng đùi máy, aliases: [hip abduction, abductor machine, máy dạng đùi] }
+- { id: Monster_Walk, nameVi: Đi ngang dây kháng lực, aliases: [monster walk, banded walk, band lateral walk] }
+- { id: Donkey_Calf_Raises, nameVi: Nhón bắp chân kiểu lừa, aliases: [donkey calf raise], metricType: reps }
+
+# --- Core (20) ---
+- { id: Plank, nameVi: Plank, aliases: [chống plank], metricType: duration }
+- { id: Crunches, nameVi: Cuốn bụng, aliases: [crunch, gập bụng], metricType: reps }
+- { id: Hanging_Leg_Raise, nameVi: Treo xà nâng chân, aliases: [hanging leg raise, nâng chân xà], metricType: reps }
+- { id: Cable_Crunch, nameVi: Cuốn bụng cáp, aliases: [cable crunch, kneeling cable crunch] }
+- { id: Ab_Crunch_Machine, nameVi: Cuốn bụng máy, aliases: [ab machine, crunch machine, máy tập bụng] }
+- { id: Russian_Twist, nameVi: Xoay người kiểu Nga, aliases: [russian twist, xoay bụng], metricType: reps }
+- { id: Reverse_Crunch, nameVi: Cuốn bụng ngược, aliases: [reverse crunch, gập bụng ngược], metricType: reps }
+- { id: Sit-Up, nameVi: Gập bụng ngồi dậy, aliases: [sit up, situp, gập bụng], metricType: reps }
+- { id: Dead_Bug, nameVi: Dead bug, aliases: [dead bug, con bọ chết], metricType: reps }
+- { id: Side_Bridge, nameVi: Plank nghiêng, aliases: [side plank, side bridge], metricType: duration }
+- { id: Flat_Bench_Lying_Leg_Raise, nameVi: Nằm nâng chân, aliases: [lying leg raise, leg raise, nâng chân], metricType: reps }
+- { id: Pallof_Press, nameVi: Pallof press chống xoay, aliases: [pallof press, anti rotation press] }
+- { id: Standing_Cable_Wood_Chop, nameVi: Chặt củi cáp, aliases: [cable wood chop, woodchop] }
+- { id: Barbell_Ab_Rollout, nameVi: Lăn bánh xe tạ đòn, aliases: [ab rollout, ab wheel, lăn bụng] }
+- { id: Air_Bike, nameVi: Đạp xe trên không, aliases: [air bike, bicycle crunch, đạp xe bụng], metricType: reps }
+- { id: Ab_Roller, nameVi: Lăn bánh xe bụng, aliases: [ab wheel, ab roller, ab wheel rollout, bánh xe tập bụng], metricType: reps }
+- { id: Knee_Hip_Raise_On_Parallel_Bars, nameVi: Nâng gối trên xà kép, aliases: [captain's chair, knee raise, hanging knee raise, nâng gối], metricType: reps }
+- { id: Decline_Crunch, nameVi: Cuốn bụng ghế dốc xuống, aliases: [decline crunch, decline sit up], metricType: reps }
+- { id: Dumbbell_Side_Bend, nameVi: Nghiêng người tạ đơn, aliases: [dumbbell side bend, side bend, cúi nghiêng người] }
+- { id: Cross-Body_Crunch, nameVi: Cuốn bụng chéo người, aliases: [cross body crunch, bicycle crunch, oblique crunch], metricType: reps }
+
+# --- Cardio and conditioning (13) ---
 - { id: Running_Treadmill, nameVi: Chạy bộ máy, aliases: [treadmill, chạy bộ], metricType: duration }
+- { id: Bicycling_Stationary, nameVi: Đạp xe tại chỗ, aliases: [stationary bike, exercise bike, xe đạp tập], metricType: duration }
+- { id: Elliptical_Trainer, nameVi: Máy elliptical, aliases: [elliptical, cross trainer], metricType: duration }
+- { id: Rowing_Stationary, nameVi: Máy chèo thuyền, aliases: [rowing machine, rower, erg], metricType: duration }
+- { id: Rope_Jumping, nameVi: Nhảy dây, aliases: [jump rope, skipping], metricType: duration }
+- { id: Stairmaster, nameVi: Máy leo cầu thang, aliases: [stair climber, stairmaster], metricType: duration }
+- { id: Walking_Treadmill, nameVi: Đi bộ máy, aliases: [treadmill walk, đi bộ], metricType: duration }
+- { id: Mountain_Climbers, nameVi: Leo núi tại chỗ, aliases: [mountain climber, mountain climbers], metricType: duration }
+- { id: Battling_Ropes, nameVi: Quật dây thừng, aliases: [battle ropes, battling ropes, dây thừng], metricType: duration }
+- { id: Sled_Push, nameVi: Đẩy xe trượt, aliases: [sled push, prowler push] }
+- { id: Farmers_Walk, nameVi: Đi bộ xách tạ, aliases: [farmer's walk, farmers carry, farmer walk] }
+- { id: Jogging_Treadmill, nameVi: Chạy chậm trên máy, aliases: [jogging, treadmill jog, jog], metricType: duration }
+- { id: Trail_Running_Walking, nameVi: Chạy hoặc đi bộ ngoài trời, aliases: [outdoor run, trail run, outdoor walk, chạy ngoài trời], metricType: duration }

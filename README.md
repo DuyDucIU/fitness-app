@@ -28,7 +28,7 @@ cp apps/web/.env.example apps/web/.env
 docker compose up -d                       # chỉ bật PostgreSQL
 npm run db:generate -w @fitness/api        # sinh Prisma client (không commit)
 npm run db:deploy -w @fitness/api          # áp migration
-npm run db:seed -w @fitness/api            # nạp catalog bài tập (42 bài, tên Việt là bản nháp)
+npm run db:seed -w @fitness/api            # nạp catalog bài tập (173 bài, tên Việt là bản nháp)
 npm run build                              # build contract/engine/programs/api/web (theo thứ tự)
 ```
 
