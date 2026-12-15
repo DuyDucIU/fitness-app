@@ -1,4 +1,4 @@
-# Chương trình mẫu — BẢN NHÁP, chờ founder duyệt qua PR.
+# Chương trình mẫu, founder đã duyệt.
 # `exercise` là id trong free-exercise-db (xem apps/api/prisma/seed).
 # Chỉ dùng bài không cần tạ; cần một ghế/bàn chắc (dip ghế) và một thanh hoặc mặt bàn vững
 # để kéo xà thấp. Schema program chưa có mục tiêu theo thời gian nên bài giữ giờ (plank) không có.
@@ -13,7 +13,7 @@ experienceLevel: beginner
 daysPerWeek: 3
 equipmentAccess: home
 goal: general
-draft: true
+draft: false
 days:
   - name: { en: Home A, vi: Ở nhà A }
     exercises:
