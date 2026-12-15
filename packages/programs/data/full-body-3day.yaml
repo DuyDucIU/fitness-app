@@ -1,5 +1,7 @@
 # Chương trình mẫu — BẢN NHÁP, chờ founder duyệt qua PR.
 # `exercise` là id trong free-exercise-db (xem apps/api/prisma/seed).
+# Căn cứ ACSM: người mới tập 2-3 buổi/tuần, toàn thân, 2-3 set mỗi bài, 8-12 rep (ACSM 2009);
+# dừng cách giới hạn khoảng 2-3 rep, không cần tập tới thất bại (ACSM 2026).
 id: full-body-3day
 name:
   en: Full body, 3 days a week
@@ -12,16 +14,127 @@ draft: true
 days:
   - name: { en: Full body A, vi: Full body A }
     exercises:
-      - { exercise: Barbell_Squat, sets: 3, repMin: 5, repMax: 8 }
+      - {
+          exercise: Barbell_Squat,
+          sets: 3,
+          repMin: 8,
+          repMax: 10,
+          restSeconds: 120,
+        }
       - {
           exercise: Barbell_Bench_Press_-_Medium_Grip,
           sets: 3,
-          repMin: 5,
-          repMax: 8,
+          repMin: 8,
+          repMax: 10,
+          restSeconds: 120,
         }
-      - { exercise: Bent_Over_Barbell_Row, sets: 3, repMin: 6, repMax: 10 }
+      - {
+          exercise: Seated_Cable_Rows,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 90,
+        }
+      - {
+          exercise: Dumbbell_Shoulder_Press,
+          sets: 2,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 90,
+        }
+      - {
+          exercise: Triceps_Pushdown,
+          sets: 2,
+          repMin: 10,
+          repMax: 15,
+          restSeconds: 60,
+        }
+      - { exercise: Crunches, sets: 2, repMin: 12, repMax: 15, restSeconds: 60 }
   - name: { en: Full body B, vi: Full body B }
     exercises:
-      - { exercise: Barbell_Deadlift, sets: 3, repMin: 3, repMax: 5 }
-      - { exercise: Standing_Military_Press, sets: 3, repMin: 5, repMax: 8 }
-      - { exercise: Pullups, sets: 3, repMin: 5, repMax: 10 }
+      - {
+          exercise: Romanian_Deadlift,
+          sets: 3,
+          repMin: 8,
+          repMax: 10,
+          restSeconds: 120,
+        }
+      - {
+          exercise: Incline_Dumbbell_Press,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 90,
+        }
+      - {
+          exercise: Wide-Grip_Lat_Pulldown,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 90,
+        }
+      - {
+          exercise: Leg_Press,
+          sets: 3,
+          repMin: 10,
+          repMax: 12,
+          restSeconds: 90,
+        }
+      - {
+          exercise: Dumbbell_Bicep_Curl,
+          sets: 2,
+          repMin: 10,
+          repMax: 15,
+          restSeconds: 60,
+        }
+      - {
+          exercise: Reverse_Crunch,
+          sets: 2,
+          repMin: 10,
+          repMax: 15,
+          restSeconds: 60,
+        }
+  - name: { en: Full body C, vi: Full body C }
+    exercises:
+      - {
+          exercise: Dumbbell_Lunges,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 90,
+        }
+      - {
+          exercise: Dumbbell_Bench_Press,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 90,
+        }
+      - {
+          exercise: One-Arm_Dumbbell_Row,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 90,
+        }
+      - {
+          exercise: Barbell_Hip_Thrust,
+          sets: 3,
+          repMin: 8,
+          repMax: 12,
+          restSeconds: 90,
+        }
+      - {
+          exercise: Side_Lateral_Raise,
+          sets: 2,
+          repMin: 12,
+          repMax: 15,
+          restSeconds: 60,
+        }
+      - {
+          exercise: Standing_Calf_Raises,
+          sets: 2,
+          repMin: 12,
+          repMax: 15,
+          restSeconds: 60,
+        }
