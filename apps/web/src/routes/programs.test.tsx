@@ -73,7 +73,7 @@ describe('chọn program (UC24)', () => {
     expect(within(dayA).getByText('3 × 5–8')).toBeVisible();
     expect(within(dayA).getByText(BENCH.nameEn)).toBeVisible();
     expect(within(dayA).getByText('4 × 6–10')).toBeVisible();
-    expect(screen.getByText(/This program has none/)).toBeVisible();
+    expect(screen.queryByText(/Starting weights/)).not.toBeInTheDocument();
   });
 
   it('Use this program: tạo routine từ program (đang dùng), sang routine đó và báo đã chép; Plans hiện nó là routine đang dùng', async () => {

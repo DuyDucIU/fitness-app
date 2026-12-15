@@ -8,7 +8,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 
 import { useExerciseLookup } from '@/catalog/use-exercise-lookup';
 import { AppShell, Foot, TopBar } from '@/components/app-shell';
-import { Bib, BibBand, BibPerf, BibStub } from '@/components/bib';
+import { Bib, BibBand } from '@/components/bib';
 import { Block, Row, RowEnd, RowTitle } from '@/components/block';
 import { Alert } from '@/components/empty-state';
 import { AlertIcon, RefreshIcon } from '@/components/icons';
@@ -240,9 +240,6 @@ export function ProgramPage() {
 
 function ProgramDays({ program }: { program: ProgramDetail }) {
   const exercises = useExerciseLookup();
-  const hasWeights = program.days.some((d) =>
-    d.exercises.some((e) => e.initialWeightKg !== null),
-  );
   return (
     <>
       <Bib aria-label={program.name[getLocale()]}>
@@ -267,10 +264,6 @@ function ProgramDays({ program }: { program: ProgramDetail }) {
             </ul>
           </div>
         ))}
-        <BibPerf />
-        <BibStub label={m.programs_starting_weights()} value="–">
-          {hasWeights ? m.programs_some_weights() : m.programs_no_weights()}
-        </BibStub>
       </Bib>
       {program.draft && <Note className="mt-3">{m.programs_draft_note()}</Note>}
     </>
